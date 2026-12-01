@@ -244,6 +244,18 @@ textarea { min-height: 76px; resize: vertical; }
 .sleepsteps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .sleepsteps div { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border-radius: 8px; padding: 6px 2px; min-width: 0; font-size: 12px; }
 .sleepsteps span { font-size: 10px; }
+.briefcard { border: 2px solid var(--sun); }
+.card a { color: var(--accent); font-weight: 600; }
+.brief { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.brief li { display: grid; grid-template-columns: 52px 1fr; gap: 8px; }
+ol.brief li { grid-template-columns: 1fr; }
+.protocol { border: 2px solid var(--sos); }
+.protocol .timer { font-size: 30px; color: var(--sos); }
+.protosteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.protosteps li { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; background: var(--bg); }
+.protosteps li.done { background: var(--accent-soft); }
+.protosteps li.done b::after { content: " ✓"; color: var(--accent); }
+.ritual { display: flex; flex-direction: column; gap: 8px; background: var(--xp-soft); border-radius: 12px; padding: 12px; }
 .goalrow { display: flex; flex-direction: column; gap: 6px; padding-block: 4px; }
 .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .focuscard { border: 2px solid var(--xp); }
@@ -253,6 +265,7 @@ textarea { min-height: 76px; resize: vertical; }
 .status.s1 { background: var(--sun-soft); color: var(--sun); border-color: transparent; }
 .status.s2 { background: var(--xp-soft); color: var(--xp); border-color: transparent; }
 .timeline li.focus .t b { color: var(--xp); }
+.timeline li.check .t b { color: var(--accent); }
 .ifthen { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .dan { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
 
@@ -381,7 +394,11 @@ textarea { min-height: 76px; resize: vertical; }
       notes: {},
       checkins: [],
       cravingsBeaten: 0,
-      ochtendStreak: {}
+      ochtendStreak: {},
+      friction: {},          // one-time environment clean-up ticks
+      ritual: "Kop thee zetten en een kauwgom in",
+      protocolRuns: 0,
+      moments: {}            // ymd -> {brief, mid, eve}
     };
   }
   function hydrate(saved) {
@@ -398,6 +415,8 @@ textarea { min-height: 76px; resize: vertical; }
 
   // Cloud: the whole state lives in one private document in the viewer's Claude account,
   // so it survives a cleared browser and is there on every device. localStorage is the fast first paint.
+  var briefing = null, briefingState = "none";
+  var ARTIFACT_URL = "https://claude.ai/artifact/Dc8kFTTgrSWvLtqpKB6MZJ";
   var cloud = { ref: null, status: "local", busy: false, again: false, timer: null };
   function save() {
     state._savedAt = Date.now();
@@ -421,6 +440,9 @@ textarea { min-height: 76px; resize: vertical; }
       if (!db || !user) return;
       var uid = await user.id();
       if (!uid) return;
+      try {
+        db.doc("briefing/latest").onSnapshot(function (sn) { briefing = sn.exists ? sn.data() : null; briefingState = "ok"; if (tab === "dag" || tab === "vandaag") render(); }, function () { briefingState = "error"; });
+      } catch (e) {}
       cloud.ref = db.collection("data/users/" + uid).doc("stopit");
       var snap = await cloud.ref.get();
       var d = snap.exists ? snap.data() : null;
@@ -559,6 +581,7 @@ textarea { min-height: 76px; resize: vertical; }
       var key = ymd(ds) + "-" + i, kind, text, sub = "";
       if (i === 0) { kind = "sun"; text = "Ochtendmissie"; sub = "Je wekker gaat om " + wake + ". Start meteen met je missie."; }
       else if (end > new Date(endAt.getTime() - 90 * MIN)) { kind = "moon"; text = "Avondroutine"; sub = "Om " + bed + " licht uit."; }
+      else if (t.getHours() === 22) { kind = "check"; text = "Avond-check"; sub = "Rookvrij gebleven? Check je slaapdoel voor vannacht."; }
       else if ((i === 2 || i === 3) && ds.getDay() !== 0) { kind = "focus"; text = "UEFA A focusblok"; sub = "Je beste denkuren. Open Doelen en start een blok van 50 minuten." + (risk ? " Trek? " + planFor(risk.name).dan : ""); }
       else if (isTrainingDay(ds) && t >= atTime(t, state.training.from) && t < atTime(t, state.training.to)) { kind = "train"; text = "Training geven"; sub = "Hier rook je niet. Je bent het voorbeeld."; }
       else if (risk) { kind = "risk"; text = "Lastig moment: " + risk.label.toLowerCase(); var p = planFor(risk.name); sub = p.als + ", dan " + p.dan; }
@@ -816,6 +839,77 @@ textarea { min-height: 76px; resize: vertical; }
 
   // ---------- Mijn dag ----------
   var editing = false;
+  function moment(k) { return state.moments[k] || (state.moments[k] = {}); }
+  function briefingCard(n, ds, wake, bed) {
+    var k = ymd(ds), m = moment(k), kids = [];
+    kids.push(h("div", { class: "field-row" }, [h("h2", { text: "Ochtendbriefing" }), m.brief ? h("span", { class: "pill", text: "Bevestigd" }) : h("span", { class: "pill sun", text: "+30 punten" })]));
+    var b = briefing && briefing.date === k ? briefing : null;
+    if (b) {
+      var ev = (b.events || []);
+      kids.push(h("span", { class: "label", text: "Agenda vandaag" }));
+      kids.push(ev.length ? h("ul", { class: "brief" }, ev.map(function (e) { return h("li", {}, [h("b", { class: "num", text: e.time || "" }), h("span", { text: e.title || "" })]); })) : h("p", { class: "small muted", text: "Geen afspraken in je agenda." }));
+      var em = (b.emails || []);
+      kids.push(h("span", { class: "label", text: "Mail die aandacht vraagt" }));
+      kids.push(em.length ? h("ol", { class: "brief" }, em.map(function (e) { return h("li", {}, [h("b", { text: (e.from || "") + ": " }), h("span", { text: (e.subject || "") + (e.why ? " · " + e.why : "") })]); })) : h("p", { class: "small muted", text: "Niets dringends. Je hoeft je inbox niet in." }));
+      if (b.note) kids.push(h("p", { class: "small", text: b.note }));
+    } else if (briefingState === "none" && !(window.claude && window.claude.use)) {
+      kids.push(h("p", { class: "small muted" }, ["Je agenda en mail staan in de Claude-versie van Stopit. ", h("a", { href: ARTIFACT_URL, target: "_blank", rel: "noopener", text: "Open de briefing" })]));
+    } else {
+      kids.push(h("p", { class: "small muted", text: "De briefing van vandaag is er nog niet. Hij wordt elke ochtend om 07:30 klaargezet." }));
+    }
+    kids.push(h("span", { class: "label", text: "Vandaag vast" }));
+    kids.push(h("ul", { class: "brief" }, [
+      h("li", {}, [h("b", { class: "num", text: addMin(wake, 0) }), h("span", { text: "Opstaan en ochtendmissie" })]),
+      ds.getDay() !== 0 ? h("li", {}, [h("b", { class: "num", text: fromMin((toMin(wake) - toMin(wake) % 60) + 120) }), h("span", { text: "UEFA A focusblok, 2 uur" })]) : null,
+      isTrainingDay(ds) ? h("li", {}, [h("b", { class: "num", text: state.training.from }), h("span", { text: "Training geven" })]) : null,
+      h("li", {}, [h("b", { class: "num", text: bed }), h("span", { text: "Licht uit (slaapdoel vannacht)" })])
+    ]));
+    kids.push(h("p", { class: "small", text: "Rookvrij-protocol: geen spullen in huis, kauwgom bij je, bij trek direct SOS." }));
+    if (!m.brief) kids.push(h("button", { class: "btn sun", text: "Ik bevestig mijn dag", onclick: function () { m.brief = true; save(); award("brief-" + k, 30, "dag bevestigd"); render(); } }));
+    return h("div", { class: "card briefcard" }, kids);
+  }
+  function momentCards(n, ds, wake, bed) {
+    var k = ymd(ds), m = moment(k), out = [];
+    var wakeAt = absTime(n, wake), focusEnd = new Date(wakeAt); focusEnd.setMinutes(0, 0, 0); focusEnd = new Date(focusEnd.getTime() + 4 * 3600000);
+    var eveAt = absTime(n, "22:00");
+    if (!m.brief || n < focusEnd) out.push(briefingCard(n, ds, wake, bed));
+    if (n >= focusEnd && !m.mid && ds.getDay() !== 0) {
+      out.push(h("div", { class: "card briefcard" }, [
+        h("div", { class: "field-row" }, [h("h2", { text: "Middag-check" }), h("span", { class: "pill xp", text: "+30 punten" })]),
+        h("p", { text: "Heb je je UEFA A-focusblok gedaan? Vandaag: " + (state.uefa.minutes[ymd(new Date())] || 0) + " minuten gelogd." }),
+        h("div", { class: "row2" }, [
+          h("button", { class: "btn", text: "Ja, gedaan", onclick: function () { m.mid = "ja"; save(); award("mid-" + k, 30, "focusblok gedaan"); render(); } }),
+          h("button", { class: "btn ghost", text: "Nee, nu alsnog", onclick: function () { m.mid = "nee"; save(); tab = "doelen"; render(); screen.scrollTop = 0; } })
+        ]),
+        h("p", { class: "small muted", text: "Vanavond om " + addMin(bed, -90) + " start je avondroutine." })
+      ]));
+    }
+    if (n >= eveAt && !m.eve) {
+      var used = usedOn(ds) || 0, before = n < stop();
+      var clean = before ? used <= goalFor(ds) : used === 0;
+      out.push(h("div", { class: "card briefcard" }, [
+        h("div", { class: "field-row" }, [h("h2", { text: "Avond-check" }), h("span", { class: "pill moon", text: "Licht uit " + bed })]),
+        h("p", { text: before ? (clean ? "Je zit vandaag binnen je doel (" + grams(used) + " van max " + grams(goalFor(ds)) + " g)." : "Je zit vandaag boven je doel. Geen excuses, morgen weer volgens plan.") : (clean ? "Vandaag rookvrij. Sterk." : "Vandaag heb je gerookt. Eén dag is geen excuus: morgen weer protocol.") }),
+        h("p", { class: "small muted", text: "Slaapschema: vannacht " + bed + ", morgen " + bedFor(addDays(ds, 1)) + ". Daarna telefoon weg." }),
+        h("button", { class: "btn", text: clean ? "Dag afsluiten (+100 punten)" : "Dag afsluiten", onclick: function () { m.eve = true; save(); if (clean) award("eve-" + k, 100, before ? "binnen je doel" : "rookvrije dag"); else toast("Afgesloten. Morgen weer."); render(); } })
+      ]));
+    }
+    return out;
+  }
+  var FRICTION = ["Aanstekers weg", "Asbakken weg", "Tabak en vloei weg", "Grinder weg", "Geen voorraad meer kopen", "Nicotinekauwgom op vaste plekken"];
+  function frictionCard() {
+    var F = state.friction, done = FRICTION.filter(function (f) { return F[f]; }).length;
+    if (done === FRICTION.length) return null;
+    return h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Frictie: maak het moeilijk" }), h("span", { class: "pill", text: done + " van " + FRICTION.length })]),
+      h("p", { class: "small muted", text: "Wat er niet is, rook je niet automatisch. Een deel doe je nu, de rest uiterlijk op je stopdatum." }),
+      h("ul", { class: "mission" }, FRICTION.map(function (f) {
+        var on = !!F[f];
+        return h("li", { class: on ? "done" : "" }, [h("span", { class: "time", text: "" }), h("span", { class: "t", text: f }),
+          h("button", { class: "tick", "aria-pressed": String(on), "aria-label": f, onclick: function () { F[f] = !on; save(); if (!on) award("frictie-" + f, 20, f.toLowerCase()); render(); } })]);
+      }))
+    ]);
+  }
   function viewDag() {
     var n = now(), ds = dayStart(n), k = ymd(ds), M = state.morning, E = state.evening;
     var wake = wakeFor(n), bed = bedFor(n);
@@ -827,8 +921,10 @@ textarea { min-height: 76px; resize: vertical; }
         h("div", {}, [h("div", { class: "small muted", text: "Wekker" }), h("div", { class: "clock", text: wake })]),
         h("div", { style: "text-align:right" }, [h("div", { class: "small muted", text: "Licht uit" }), h("div", { class: "clock moon", text: bed })])
       ]),
-      h("p", { text: "Trek voelt als altijd? Daarom heeft elk uur een eigen klusje. Zo heb je de hele dag iets te doen in plaats van een joint." })
+      h("p", { text: "Protocol boven motivatie. Je hoeft niet na te denken: volg de dag, en bij trek druk je op SOS." })
     ]));
+    momentCards(n, ds, wake, bed).forEach(function (c) { out.push(c); });
+    var fc = frictionCard(); if (fc) out.push(fc);
 
     // hour timeline
     var slots = daySlots(n);
@@ -973,6 +1069,7 @@ textarea { min-height: 76px; resize: vertical; }
     var el = screen.querySelector('[data-live="focus"]');
     if (el) { var s = Math.round((F.end - Date.now()) / 1000); el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   }, 1000);
+  var pendingLen = 0;
   function viewDoelen() {
     var n = now(), U = state.uefa, P = state.pact, out = [topline()];
     out.push(h("section", { style: "display:flex;flex-direction:column;gap:6px" }, [
@@ -998,12 +1095,22 @@ textarea { min-height: 76px; resize: vertical; }
     var lenBtns = [25, 50, 90].map(function (m) {
       return h("button", { class: "btn " + (m === 50 ? "" : "ghost"), text: m + " min", onclick: function () {
         if (demo === "later") { toast("Dit werkt alleen in de Nu-weergave"); return; }
-        U.focus = { end: Date.now() + m * MIN, len: m }; save(); render();
+        pendingLen = m; render();
       } });
     });
+    if (pendingLen && !running) {
+      lenBtns = [h("div", { class: "ritual", style: "grid-column:1/-1" }, [
+        h("span", { class: "label", text: "Startritueel" }),
+        h("p", { text: state.ritual }),
+        h("div", { class: "row2" }, [
+          h("button", { class: "btn ghost", text: "Annuleren", onclick: function () { pendingLen = 0; render(); } }),
+          h("button", { class: "btn", text: "Gedaan, start " + pendingLen + " min", onclick: function () { U.focus = { end: Date.now() + pendingLen * MIN, len: pendingLen }; pendingLen = 0; save(); render(); } })
+        ])
+      ])];
+    }
     out.push(h("div", { class: "card focuscard" }, [
       h("div", { class: "field-row" }, [h("h2", { text: "UEFA A focusblok" }), h("span", { class: "pill xp", text: "1 punt per minuut" })]),
-      running ? h("div", { class: "timer", "data-live": "focus", text: "" }) : h("p", { class: "muted", text: "Telefoon op stil, één document open, en gaan. Elke minuut telt als punt, een afgemaakt blok geeft 25 bonus." }),
+      running ? h("div", { class: "timer", "data-live": "focus", text: "" }) : h("p", { class: "muted", text: "Hier had je vroeger trek. Daarom start elk blok met hetzelfde ritueel. Telefoon op stil, één document open, en gaan. Elke minuut is een punt, een afgemaakt blok geeft 25 bonus." }),
       running ? h("button", { class: "btn ghost", text: "Stoppen en minuten opslaan", onclick: function () { finishFocus(true); render(); } }) : h("div", { class: "row3" }, lenBtns),
       h("div", { class: "row2" }, [
         h("div", { class: "stat" }, [h("span", { class: "label", text: "Vandaag" }), h("span", { class: "v", text: focusMinutes(1) + " min" })]),
@@ -1038,6 +1145,13 @@ textarea { min-height: 76px; resize: vertical; }
         if (left < 0) return "De inleverdatum is voorbij.";
         return "Nog " + left + " dagen. " + (open ? "Met " + open + " documenten open is dat ongeveer " + Math.max(1, Math.round(left / open)) + " dagen per document." : "Alles is klaar!");
       })() }) : null
+    ]));
+    var L = state.uefa.lines || {}, lk = Object.keys(L).sort().reverse(), lines = [];
+    lk.forEach(function (d) { L[d].forEach(function (t) { lines.push([d, t]); }); });
+    if (lines.length) out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Zinnen uit het noodprotocol" }), h("span", { class: "pill xp", text: lines.length + "" })]),
+      h("p", { class: "small muted", text: "Elke trek leverde een zin op. Gebruik ze in je documenten." }),
+      h("ul", { class: "brief" }, lines.slice(0, 8).map(function (x) { return h("li", {}, [h("b", { class: "num", text: parseYmd(x[0]).getDate() + " " + MONTHS[parseYmd(x[0]).getMonth()] }), h("span", { text: x[1] })]); }))
     ]));
     out.push(h("div", { class: "card" }, [
       h("h2", { text: "Waarom dit bij stoppen helpt" }),
@@ -1102,6 +1216,51 @@ textarea { min-height: 76px; resize: vertical; }
     return out;
   }
 
+  // ---------- Noodprotocol ----------
+  var proto = null, protoTick = null;
+  function protocolCard() {
+    if (!proto) proto = { start: 0, done: [false, false, false], choice: "", sentence: "" };
+    var P = proto;
+    var clock = h("div", { class: "timer", "data-live": "proto", text: "3:00" });
+    function updateClock() {
+      var el = screen.querySelector('[data-live="proto"]'); if (!el || !P.start) return;
+      var s = Math.max(0, 180 - Math.floor((Date.now() - P.start) / 1000));
+      el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    }
+    if (P.start && !protoTick) protoTick = setInterval(updateClock, 500);
+    setTimeout(updateClock);
+    function mark(i) { if (!P.start) P.start = Date.now(); P.done[i] = true; render(); }
+    var steps = [];
+    steps.push(h("li", { class: P.done[0] ? "done" : "" }, [h("b", { text: "1. Fysieke reset" }), h("span", { class: "small muted", text: "Drink een groot glas ijskoud water." }),
+      P.done[0] ? null : h("button", { class: "btn small", text: "Gedronken", onclick: function () { mark(0); } })]));
+    var breath = h("span", { class: "small", text: "" });
+    steps.push(h("li", { class: P.done[1] ? "done" : "" }, [h("b", { text: "2. Prikkel verplaatsen" }), h("span", { class: "small muted", text: "15 push-ups, of 60 seconden ademen." }),
+      P.done[1] ? null : h("div", { class: "row2" }, [
+        h("button", { class: "btn small", text: "15 push-ups gedaan", onclick: function () { mark(1); } }),
+        h("button", { class: "btn ghost small", text: "60 sec ademen", onclick: function (e) {
+          if (!P.start) P.start = Date.now();
+          var b = e.currentTarget, left = 60; b.disabled = true;
+          var iv = setInterval(function () { left--; var ph = ["Adem in", "Vasthouden", "Adem uit", "Wacht"][Math.floor((60 - left) / 4) % 4]; b.textContent = ph + " · " + left; if (left <= 0) { clearInterval(iv); mark(1); } }, 1000);
+        } })
+      ])]));
+    var inp = h("input", { type: "text", id: "protoSentence", placeholder: "Bijvoorbeeld: in mijn speelwijze staat druk zetten centraal omdat...", "aria-label": "Eén zin over je UEFA A-document", oninput: function (e) { P.sentence = e.target.value; } });
+    inp.value = P.sentence;
+    steps.push(h("li", { class: P.done[2] ? "done" : "" }, [h("b", { text: "3. Cognitieve taak" }), h("span", { class: "small muted", text: "Typ direct één zin voor je UEFA A-document." }),
+      P.done[2] ? h("span", { class: "small", text: "“" + P.sentence + "”" }) : inp,
+      P.done[2] ? null : h("button", { class: "btn small", text: "Zin opslaan", onclick: function () {
+        if (P.sentence.trim().length < 10) { toast("Typ een hele zin"); return; }
+        var k = ymd(new Date()); state.uefa.lines = state.uefa.lines || {}; (state.uefa.lines[k] = state.uefa.lines[k] || []).push(P.sentence.trim()); save(); mark(2);
+      } })]));
+    var all = P.done.every(Boolean);
+    return h("div", { class: "card protocol" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: all ? "Protocol voltooid" : "3 acties" }), all ? h("span", { class: "pill", text: "+100 punten" }) : clock]),
+      h("ol", { class: "protosteps" }, steps),
+      all ? h("button", { class: "btn", text: "Terug naar je dag", onclick: function () {
+        state.cravingsBeaten++; state.protocolRuns++; save(); award(null, 100, "noodprotocol voltooid"); proto = null; clearInterval(protoTick); protoTick = null; tab = "dag"; render(); screen.scrollTop = 0;
+      } }) : h("p", { class: "small muted", text: "Je zinnen worden bewaard bij je UEFA A-documenten." })
+    ]);
+  }
+
   // ---------- SOS ----------
   var breathTimer = null, sosEnd = null, sosTick = null;
   function stopSos() { clearInterval(breathTimer); clearInterval(sosTick); breathTimer = sosTick = null; sosEnd = null; }
@@ -1109,9 +1268,10 @@ textarea { min-height: 76px; resize: vertical; }
     var n = now(), plan = planFor(momentForHour(n.getHours(), n));
     var out = [h("section", { class: "sos-head" }, [
       h("span", { class: "label", text: "Trek" }),
-      h("h1", { text: "Dit gaat voorbij." }),
-      h("p", { class: "muted", text: "Trek komt in een golf en zakt meestal binnen 10 minuten. Adem mee en wacht hem af. Verslaan levert 75 punten op." })
+      h("h1", { text: "Noodprotocol" }),
+      h("p", { class: "muted", text: "Niet nadenken. Drie acties, binnen 3 minuten. Daarna is de piek meestal voorbij." })
     ])];
+    out.push(protocolCard());
     out.push(pactCard(false));
     out.push(h("div", { class: "card" }, [
       h("span", { class: "label", text: "Je plan voor nu" }),
@@ -1143,9 +1303,11 @@ textarea { min-height: 76px; resize: vertical; }
     ]));
     out.push(h("div", { class: "card links" }, [
       h("h2", { text: "Hulp van een mens" }),
-      h("p", { class: "small muted", text: "Gratis en anoniem, ook zonder huisarts. Na 5 jaar elke dag blowen helpt een coach echt." }),
-      h("a", { href: "https://www.jellinek.nl", target: "_blank", rel: "noopener", text: "jellinek.nl: hulp bij stoppen met blowen" }),
-      h("a", { href: "https://www.ikstopnu.nl", target: "_blank", rel: "noopener", text: "ikstopnu.nl: gratis coaching bij stoppen met roken" })
+      h("p", { class: "small muted", text: "Anoniem en zonder huisarts. Na 5 jaar elke dag blowen helpt een coach echt." }),
+      h("a", { href: "https://www.druglijn.be", target: "_blank", rel: "noopener", text: "druglijn.be: hulp bij stoppen met blowen" }),
+      h("p", { class: "small muted", text: "De Druglijn: 078 15 10 20" }),
+      h("a", { href: "https://www.tabakstop.be", target: "_blank", rel: "noopener", text: "tabakstop.be: gratis coaching bij stoppen met roken" }),
+      h("p", { class: "small muted", text: "Tabakstop: 0800 111 00" })
     ]));
     return out;
   }
@@ -1174,6 +1336,11 @@ textarea { min-height: 76px; resize: vertical; }
       h("label", { class: "label", for: "pactRules", text: "Mijn regels" }), rulesTa
     ]));
 
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Startritueel focusblok" }),
+      h("p", { class: "small muted", text: "Vaste handeling waarmee elk UEFA A-blok begint." }),
+      h("input", { type: "text", id: "ritual", value: state.ritual, "aria-label": "Startritueel", onchange: function (e) { state.ritual = e.target.value.trim() || state.ritual; save(); } })
+    ]));
     out.push(h("div", { class: "card" }, [
       h("h2", { text: "Als-dan-plannen" }),
       h("p", { class: "small muted", text: "Voor elk lastig moment kies je nu al wat je dan doet. De app laat het plan zien op het moment zelf." })
@@ -1250,7 +1417,7 @@ textarea { min-height: 76px; resize: vertical; }
 
   // ---------- render ----------
   function render() {
-    if (tab !== "sos") stopSos();
+    if (tab !== "sos") { stopSos(); clearInterval(protoTick); protoTick = null; }
     var views = { vandaag: viewSpel, dag: viewDag, sos: viewSos, checkin: viewCheckin, doelen: viewDoelen, instellingen: viewMeer };
     var scroll = screen.scrollTop;
     screen.replaceChildren.apply(screen, views[tab]());
