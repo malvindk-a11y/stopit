@@ -1,0 +1,1274 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Stopit">
+<meta name="theme-color" content="#EEF3F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1715" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html,body{margin:0}body{font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Stopit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one phone-width app column, scrolling content above a fixed five-tab bar with a raised SOS button. */
+:root {
+  --bg: #EEF3F2;
+  --surface: #FFFFFF;
+  --ink: #10201D;
+  --muted: #5A6B67;
+  --line: #D5E0DD;
+  --accent: #0B7A62;
+  --accent-soft: #D3EEE6;
+  --money: #9A6400;
+  --money-soft: #F6E8C8;
+  --xp: #5B47C9;
+  --xp-soft: #E6E1FA;
+  --sun: #D9791F;
+  --sun-soft: #FBE6D0;
+  --sos: #D2443A;
+  --sos-soft: #FBE1DE;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0D1715; --surface: #15221F; --ink: #E6F0ED; --muted: #93A6A1; --line: #263632;
+  --accent: #4CC9A4; --accent-soft: #173A31; --money: #E7B455; --money-soft: #3A2E15;
+  --xp: #A797FF; --xp-soft: #282245; --sun: #F3A35A; --sun-soft: #3D2A17;
+  --sos: #FF7A6E; --sos-soft: #43201C; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0D1715; --surface: #15221F; --ink: #E6F0ED; --muted: #93A6A1; --line: #263632;
+  --accent: #4CC9A4; --accent-soft: #173A31; --money: #E7B455; --money-soft: #3A2E15;
+  --xp: #A797FF; --xp-soft: #282245; --sun: #F3A35A; --sun-soft: #3D2A17;
+  --sos: #FF7A6E; --sos-soft: #43201C; color-scheme: dark; }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+* { box-sizing: border-box; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { max-width: 430px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; position: relative; }
+.screen { flex: 1; overflow-y: auto; padding-block: 18px 110px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 14px; }
+
+.screen > * { flex-shrink: 0; }
+.topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.brand span { color: var(--accent); }
+.demo { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); font-size: 12px; }
+.demo button { border: 0; background: none; padding: 5px 10px; border-radius: 999px; color: var(--muted); }
+.demo button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: 28px; line-height: 1.1; font-weight: 800; }
+h2 { font-size: 19px; font-weight: 700; }
+h3 { font-size: 15px; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.stat .v { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat.money { background: var(--money-soft); border-color: transparent; }
+.stat.money .v { color: var(--money); }
+
+/* Game hero */
+.game { background: var(--xp); color: #fff; border-radius: 22px; padding: 18px; display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; position: relative; overflow: hidden; }
+.game .lvl { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.game .lvlname { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.1; }
+.game .xp { font-family: var(--font-display); font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.game .xp small { font-size: 16px; font-weight: 700; margin-left: 4px; opacity: .85; }
+.game .streak { font-size: 13px; opacity: .9; }
+.game .next { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; }
+.game .nbar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.25); overflow: hidden; }
+.game .nbar i { display: block; height: 100%; background: #fff; border-radius: 999px; }
+.game .nlabel { display: flex; justify-content: space-between; font-size: 12px; opacity: .9; gap: 8px; }
+.minring { width: 92px; height: 92px; position: relative; }
+.minring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.minring .track { stroke: rgba(255,255,255,.25); }
+.minring .fill { stroke: #fff; stroke-linecap: round; transition: stroke-dashoffset .9s linear; }
+.minring .mid { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 11px; line-height: 1.2; }
+.minring .mid b { display: block; font-family: var(--font-display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.pop { position: absolute; right: 30px; top: 18px; font-family: var(--font-display); font-weight: 800; font-size: 20px; animation: pop 1.4s ease-out forwards; pointer-events: none; }
+@keyframes pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-34px); } }
+
+.badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.badge { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 11px; line-height: 1.2; color: var(--muted); min-width: 0; }
+.badge .b { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--bg); border: 1px dashed var(--line); font-family: var(--font-display); font-weight: 800; font-size: 15px; color: var(--muted); }
+.badge.on { color: var(--ink); }
+.badge.on .b { background: var(--xp-soft); border: 0; color: var(--xp); }
+
+.goal { display: flex; flex-direction: column; gap: 8px; }
+.bar { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+.bar.money i { background: var(--money); }
+.bar.sun i { background: var(--sun); }
+.bar.over i { background: var(--sos); }
+
+.taper { display: flex; flex-direction: column; gap: 10px; }
+.gram-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gram-ctrl .val { font-family: var(--font-display); font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.step { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); font-size: 22px; font-weight: 600; flex: none; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); align-self: flex-start; white-space: nowrap; }
+.pill.warn { background: var(--sos-soft); color: var(--sos); }
+.pill.xp { background: var(--xp-soft); color: var(--xp); }
+.pill.sun { background: var(--sun-soft); color: var(--sun); }
+
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.days div { aspect-ratio: 1; max-width: 100%; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); display: grid; place-items: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.days .done { background: var(--accent-soft); border-color: transparent; color: var(--accent); font-weight: 700; }
+.days .today { border: 2px solid var(--accent); color: var(--ink); font-weight: 700; }
+.days .stop { background: var(--ink); color: var(--bg); border-color: transparent; font-weight: 700; }
+
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.list li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; }
+.dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); margin-top: 1px; }
+.dot.ok { background: var(--accent); border-color: var(--accent); position: relative; }
+.dot.ok::after { content: ""; position: absolute; left: 6px; top: 3px; width: 5px; height: 9px; border: solid var(--surface); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+
+/* Morning */
+.sunhero { background: var(--sun-soft); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.sunhero .wake { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.sunhero .clock { font-family: var(--font-display); font-weight: 800; font-size: 48px; line-height: 1; color: var(--sun); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.sunhero input[type="time"] { width: 130px; }
+.mission { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mission li { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding-block: 10px; border-top: 1px solid var(--line); }
+.mission li:first-child { border-top: 0; }
+.mission .time { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); font-size: 13px; }
+.mission .t { min-width: 0; }
+.mission li.done .t { color: var(--muted); text-decoration: line-through; }
+.tick { width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); position: relative; }
+.tick[aria-pressed="true"] { background: var(--sun); border-color: var(--sun); }
+.tick[aria-pressed="true"]::after { content: ""; position: absolute; left: 11px; top: 6px; width: 7px; height: 13px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.edit-row { display: grid; grid-template-columns: 1fr 74px 38px; gap: 6px; align-items: center; }
+.edit-row button { height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+
+.btn { border: 0; border-radius: 14px; padding: 14px 16px; font-weight: 600; background: var(--accent); color: var(--surface); text-align: center; }
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.btn.sos { background: var(--sos); color: #fff; }
+.btn.sun { background: var(--sun); color: #fff; }
+.btn.small { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.scale button, .chips button { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 4px; font-size: 13px; }
+.scale button[aria-pressed="true"], .chips button[aria-pressed="true"] { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { padding: 8px 12px; border-radius: 999px; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+textarea, input[type="date"], input[type="time"], input[type="number"], input[type="text"] { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+textarea { min-height: 76px; resize: vertical; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.field-row > :first-child { min-width: 0; }
+.field-row input[type="time"], .field-row input[type="number"] { width: 120px; flex: none; }
+
+.switch { position: relative; width: 50px; height: 30px; flex: none; }
+.switch input { opacity: 0; width: 100%; height: 100%; position: absolute; inset: 0; margin: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--line); transition: background .2s; pointer-events: none; }
+.switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); transition: transform .2s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch input:checked + span { background: var(--accent); }
+.switch input:checked + span::after { transform: translateX(20px); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.history { display: flex; flex-direction: column; gap: 8px; }
+.hist { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 13px; padding-block: 8px; border-top: 1px solid var(--line); }
+.hist:first-child { border-top: 0; }
+.hist b { font-weight: 600; }
+
+/* SOS */
+.sos-head { text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.breath { display: grid; place-items: center; padding-block: 10px; }
+.ring { width: 210px; height: 210px; max-width: 100%; border-radius: 50%; background: var(--accent-soft); display: grid; place-items: center; position: relative; }
+.ring .core { width: 46%; height: 46%; border-radius: 50%; background: var(--accent); transition: transform 4s ease-in-out; }
+.ring .txt { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 20px; color: var(--ink); text-align: center; }
+.ring.in .core, .ring.hold .core { transform: scale(2.05); }
+.ring.in .txt, .ring.hold .txt { color: var(--surface); }
+.timer { font-family: var(--font-display); font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: -0.02em; }
+.reasons { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.links a { color: var(--accent); font-weight: 600; }
+.toast { position: absolute; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; max-width: calc(100% - 32px); overflow: hidden; text-overflow: ellipsis; z-index: 30; }
+
+/* Tab bar */
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  padding-block: 6px calc(8px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px)); }
+.tabs button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--muted); padding: 6px 0; min-width: 0; }
+.tabs button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tabs button[aria-current="page"] { color: var(--accent); }
+.tabs .sosbtn { margin-top: -26px; }
+.tabs .sosbtn .circle { width: 58px; height: 58px; border-radius: 50%; background: var(--sos); color: #fff; display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 16px; box-shadow: 0 6px 16px color-mix(in srgb, var(--sos) 40%, transparent); border: 4px solid var(--surface); }
+.tabs .sosbtn[aria-current="page"] { color: var(--sos); }
+
+
+/* Pact, hour coach, sleep */
+.pact { background: var(--ink); color: var(--bg); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pgoals { font-family: var(--font-display); font-weight: 700; font-size: 17px; }
+.prules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.prules li { font-weight: 600; letter-spacing: .02em; }
+.prules li:first-child { font-weight: 500; letter-spacing: 0; opacity: .85; }
+.nowcard { border: 2px solid var(--xp); }
+.nextrisk { display: flex; flex-direction: column; gap: 2px; background: var(--sos-soft); border-radius: 12px; padding: 10px 12px; }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.timeline li { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; padding-block: 9px; border-top: 1px solid var(--line); }
+.timeline li:first-child { border-top: 0; }
+.timeline .time { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--muted); font-size: 13px; }
+.timeline .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.timeline .t b { font-weight: 600; }
+.timeline li.past:not(.done) .t b { color: var(--muted); }
+.timeline li.done .t b { text-decoration: line-through; color: var(--muted); }
+.timeline li.now { background: var(--xp-soft); border-radius: 12px; padding-inline: 8px; margin-inline: -8px; border-top-color: transparent; }
+.timeline li.now .time { color: var(--xp); }
+.timeline li.risk .t b { color: var(--sos); }
+.timeline li.sun .t b { color: var(--sun); }
+.timeline li.moon .t b { color: var(--xp); }
+.timeline li.train .t b { color: var(--accent); }
+.tick.moon[aria-pressed="true"], .timeline .tick[aria-pressed="true"] { background: var(--xp); border-color: var(--xp); }
+.clock.moon { color: var(--xp); }
+.pill.moon { background: var(--xp-soft); color: var(--xp); }
+.sleepsteps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.sleepsteps div { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border-radius: 8px; padding: 6px 2px; min-width: 0; font-size: 12px; }
+.sleepsteps span { font-size: 10px; }
+.goalrow { display: flex; flex-direction: column; gap: 6px; padding-block: 4px; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.focuscard { border: 2px solid var(--xp); }
+.docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.docs li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.status { border: 0; border-radius: 999px; padding: 8px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.status.s1 { background: var(--sun-soft); color: var(--sun); border-color: transparent; }
+.status.s2 { background: var(--xp-soft); color: var(--xp); border-color: transparent; }
+.timeline li.focus .t b { color: var(--xp); }
+.ifthen { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.dan { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+
+@media (min-width: 560px) {
+  body { padding-block: 24px; }
+  .app { height: min(880px, 100%); border: 1px solid var(--line); border-radius: 32px; overflow: hidden; background: var(--bg); box-shadow: 0 20px 50px rgba(0,0,0,.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring .core, .bar i, .switch span, .switch span::after, .minring .fill { transition: none; }
+  .pop { animation: none; opacity: 0; }
+}
+</style>
+
+</head>
+<body>
+<div class="app" id="app">
+  <main class="screen" id="screen"></main>
+  <nav class="tabs" aria-label="Menu">
+    <button data-tab="vandaag" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Spel</button>
+    <button data-tab="dag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Mijn dag</button>
+    <button data-tab="sos" class="sosbtn"><span class="circle">SOS</span>Trek</button>
+    <button data-tab="doelen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Doelen</button>
+    <button data-tab="instellingen"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Meer</button>
+  </nav>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DAY = 86400000, MIN = 60000;
+  var KEY = "stopit.v4";
+
+  // ---------- dates ----------
+  function startOfDay(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function ymd(d) { var x = new Date(d); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); }
+  function parseYmd(s) { var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function toMin(hhmm) { var p = hhmm.split(":"); return +p[0] * 60 + +p[1]; }
+  function fromMin(m) { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+  function addMin(hhmm, m) { return fromMin(toMin(hhmm) + m); }
+  function atTime(date, hhmm) { var x = startOfDay(date); x.setMinutes(toMin(hhmm)); return x; }
+  function daysBetween(a, b) { return Math.round((startOfDay(b) - startOfDay(a)) / DAY); }
+  var MONTHS = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
+  var WEEKDAYS = ["zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"];
+  function niceDate(d) { return WEEKDAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()]; }
+  function euro(n, dec) { return "€" + n.toLocaleString("nl-NL", { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 }); }
+  function grams(n) { return n.toLocaleString("nl-NL", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function short(n) { return n.toLocaleString("nl-NL", { maximumFractionDigits: 2 }); }
+  function dur(ms) {
+    var m = Math.floor(ms / MIN), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+    if (d) return d + "d " + h + "u " + mm + "m";
+    if (h) return h + "u " + mm + "m";
+    return mm + " min";
+  }
+
+  // ---------- state ----------
+  var today0 = startOfDay(new Date());
+  function defaults() {
+    return {
+      planStart: ymd(today0),
+      stopDate: ymd(addDays(today0, 14)),
+      gramsPerDay: 1,
+      pricePerGram: 10,
+      lastSmoke: new Date().toISOString(),
+      smokes: [],
+      bank: 0,
+      bestStreak: 0,
+      claimed: {},
+      goalName: "Nieuwe sneakers",
+      goalAmount: 120,
+      pact: {
+        goals: ["Financiële onafhankelijkheid", "Persoonlijke vrijheid", "Een betekenisvol leven"],
+        why: "Niet om indruk te maken, maar uit verantwoordelijkheid voor het potentieel dat me gegeven is.",
+        rules: ["Geen excuses: één slechte beslissing is nooit een reden om mezelf in de steek te laten.", "MY MIND IS MY DOMAIN", "MY ACTIONS ARE MY POWER", "MY FUTURE IS MY CREATION"]
+      },
+      ifthen: [
+        { moment: "Net wakker", als: "Als ik wakker word", dan: "sta ik meteen op, drink ik water en start ik mijn ochtendmissie." },
+        { moment: "Bij de koffie", als: "Als ik koffie pak", dan: "drink ik die op een andere plek dan waar ik rook, en neem ik een nicotinekauwgom als ik trek in tabak heb." },
+        { moment: "Alleen thuis", als: "Als ik alleen thuis zit en niks te doen heb", dan: "ga ik de deur uit: wandelen, sporten of ergens werken waar je niet kunt roken." },
+        { moment: "Na de training", als: "Als ik thuiskom van de training", dan: "douche ik, eet ik iets en app ik iemand hoe het ging." },
+        { moment: "Laat op de avond", als: "Als ik 's avonds laat trek krijg", dan: "start ik mijn avondroutine en leg ik mijn telefoon weg." },
+        { moment: "Elk ander moment", als: "Als ik ergens anders trek krijg", dan: "tik ik op SOS en wacht ik 10 minuten." }
+      ],
+      training: { days: [1, 3, 5], from: "19:00", to: "21:00" },
+      sleep: { nowBed: "03:00", goalBed: "23:30", hours: 8 },
+      reminders: { hourly: true, risk: true },
+      morning: {
+        steps: [
+          { t: "Meteen uit bed, telefoon blijft liggen", m: 2 },
+          { t: "Groot glas water", m: 3 },
+          { t: "Lees je Pact hardop", m: 2 },
+          { t: "Koud afspoelen onder de douche", m: 10 },
+          { t: "Ontbijt met eiwit (ei, yoghurt)", m: 15 },
+          { t: "10 minuten naar buiten, daglicht pakken", m: 15 },
+          { t: "Kies je 3 dingen voor vandaag", m: 5 }
+        ],
+        done: {}, plans: {}
+      },
+      evening: {
+        steps: [
+          { t: "Licht dimmen, geen cafeïne meer", m: -90 },
+          { t: "Notitie van vandaag en check-in", m: -60 },
+          { t: "Telefoon aan de lader, buiten bereik van je bed", m: -45 },
+          { t: "Warme douche", m: -35 },
+          { t: "Lezen of 5 minuten ademen", m: -20 },
+          { t: "Licht uit", m: 0 }
+        ],
+        done: {}
+      },
+      uefa: {
+        deadline: "",
+        docs: [
+          { t: "Visie en speelwijze", s: 0 },
+          { t: "Seizoensplanning en periodisering", s: 0 },
+          { t: "Trainingsvoorbereidingen (oefenstof)", s: 0 },
+          { t: "Wedstrijdanalyses", s: 0 },
+          { t: "Teammanagement en leiderschap", s: 0 },
+          { t: "Reflectieverslagen uit de praktijk", s: 0 },
+          { t: "Portfolio afronden en inleveren", s: 0 }
+        ],
+        minutes: {},       // ymd -> focus minutes
+        focus: null        // { end, len } while a focus block runs
+      },
+      hourDone: {},
+      used: {},
+      notes: {},
+      checkins: [],
+      cravingsBeaten: 0,
+      ochtendStreak: {}
+    };
+  }
+  function hydrate(saved) {
+    var st = Object.assign(defaults(), saved);
+    ["morning", "evening", "sleep", "pact", "reminders", "training", "uefa"].forEach(function (k) { st[k] = Object.assign(defaults()[k], saved[k] || {}); });
+    return st;
+  }
+  var state;
+  try {
+    var raw = localStorage.getItem(KEY), saved = JSON.parse(raw || localStorage.getItem("stopit.v4") || localStorage.getItem("stopit.v3") || "{}");
+    if (!raw) { delete saved.ifthen; delete saved.sleep; }
+    state = hydrate(saved);
+  } catch (e) { state = defaults(); }
+
+  // Cloud: the whole state lives in one private document in the viewer's Claude account,
+  // so it survives a cleared browser and is there on every device. localStorage is the fast first paint.
+  var cloud = { ref: null, status: "local", busy: false, again: false, timer: null };
+  function save() {
+    state._savedAt = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (cloud.ref) { clearTimeout(cloud.timer); cloud.timer = setTimeout(pushCloud, 1500); }
+  }
+  function pushCloud() {
+    if (!cloud.ref) return;
+    if (cloud.busy) { cloud.again = true; return; }
+    cloud.busy = true;
+    cloud.ref.set({ state: JSON.parse(JSON.stringify(state)), savedAt: state._savedAt || Date.now() }).then(function () {
+      cloud.status = "cloud";
+    }, function () { cloud.status = "error"; }).then(function () {
+      cloud.busy = false; if (cloud.again) { cloud.again = false; pushCloud(); }
+    });
+  }
+  (async function connectCloud() {
+    try {
+      if (!window.claude || !window.claude.use) return;
+      var db = await window.claude.use("db"), user = await window.claude.use("user");
+      if (!db || !user) return;
+      var uid = await user.id();
+      if (!uid) return;
+      cloud.ref = db.collection("data/users/" + uid).doc("stopit");
+      var snap = await cloud.ref.get();
+      var d = snap.exists ? snap.data() : null;
+      if (d && d.state && (d.savedAt || 0) > (state._savedAt || 0)) {
+        state = hydrate(d.state);
+        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+        cloud.status = "cloud"; render();
+      } else { pushCloud(); }
+    } catch (e) { cloud.status = "error"; }
+  })();
+
+  var demo = "nu";
+  var tab = "vandaag";
+
+  function now() {
+    if (demo === "later") { var d = addDays(parseYmd(state.stopDate), 9); d.setHours(14, 20, new Date().getSeconds(), 0); return d; }
+    return new Date();
+  }
+  function stop() { return parseYmd(state.stopDate); }
+  function start() { var s = parseYmd(state.planStart); return s > stop() ? stop() : s; }
+  function lastSmoke() { return demo === "later" ? stop() : new Date(state.lastSmoke); }
+  function streakMs() { return Math.max(0, now() - lastSmoke()); }
+  function bonusXP() { return demo === "later" ? 2350 : state.bank; }
+  function xp() { return bonusXP() + Math.floor(streakMs() / MIN); }
+
+  var LEVELS = [
+    [0, "Starter"], [60, "Eerste uur"], [240, "Volhouder"], [600, "Doorzetter"], [1440, "Dagwinnaar"],
+    [3000, "Sterke wil"], [6000, "Weekkampioen"], [12000, "Vrije geest"], [25000, "Meester"], [50000, "Legende"]
+  ];
+  function level(x) {
+    var i = 0; while (i + 1 < LEVELS.length && x >= LEVELS[i + 1][0]) i++;
+    return { n: i + 1, name: LEVELS[i][1], from: LEVELS[i][0], to: LEVELS[i + 1] ? LEVELS[i + 1][0] : null, next: LEVELS[i + 1] ? LEVELS[i + 1][1] : null };
+  }
+
+  // ---------- sleep schedule ----------
+  // Bedtime moves 15 minutes earlier every 2 days until it reaches the goal. Minutes are counted from 18:00 so times after midnight sort correctly.
+  function rel(hhmm) { return (toMin(hhmm) - 1080 + 1440) % 1440; }
+  function bedFor(date) {
+    var days = Math.max(0, daysBetween(start(), date));
+    var t = Math.max(rel(state.sleep.goalBed), rel(state.sleep.nowBed) - 15 * days);
+    return fromMin(t + 1080);
+  }
+  function wakeFor(date) { return addMin(bedFor(addDays(date, -1)), state.sleep.hours * 60); }
+
+  // ---------- taper & money ----------
+  function taperDays() { return Math.max(1, daysBetween(start(), stop())); }
+  function goalFor(date) {
+    var i = daysBetween(start(), date), n = taperDays();
+    if (i < 0) return state.gramsPerDay;
+    if (i >= n) return 0;
+    return Math.max(0.25, Math.round(state.gramsPerDay * (1 - i / n) * 4) / 4);
+  }
+  function usedOn(date) { var v = state.used[ymd(date)]; return typeof v === "number" ? v : null; }
+  function savings() {
+    var base = state.gramsPerDay, price = state.pricePerGram, total = 0, n = now(), st = stop();
+    for (var d = new Date(start()); d < st && d <= n; d = addDays(d, 1)) { var u = usedOn(d); if (u !== null) total += Math.max(0, base - u) * price; }
+    if (n > st) {
+      total += (n - st) / DAY * base * price;
+      for (var d2 = new Date(st); d2 <= n; d2 = addDays(d2, 1)) { var u2 = usedOn(d2); if (u2) total -= u2 * price; }
+    }
+    return Math.max(0, total);
+  }
+
+  // ---------- risk moments & hour coach ----------
+  function planFor(name) {
+    var p = state.ifthen.filter(function (x) { return x.moment === name; })[0];
+    return p || state.ifthen[state.ifthen.length - 1];
+  }
+  function isTrainingDay(d) { return state.training.days.indexOf(d.getDay()) > -1; }
+  function momentForHour(hr, d) {
+    if (hr >= 4 && hr < 13) return "Net wakker";
+    if (hr >= 13 && hr < 18) return "Alleen thuis";
+    if (hr >= 18 && hr < 23) return d && isTrainingDay(d) ? "Na de training" : "Alleen thuis";
+    return "Laat op de avond";
+  }
+  function riskMoments(n) {
+    var since = n - 14 * DAY, counts = {};
+    state.smokes.forEach(function (s) { var d = new Date(s); if (d >= since) { var hr = d.getHours(); counts[hr] = (counts[hr] || 0) + 1; } });
+    var total = Object.keys(counts).reduce(function (a, k) { return a + counts[k]; }, 0);
+    if (total >= 6 && demo !== "later") {
+      var top = Object.keys(counts).filter(function (k) { return counts[k] >= 2; }).sort(function (a, b) { return counts[b] - counts[a]; }).slice(0, 4).map(Number).sort(function (a, b) { return a - b; });
+      if (top.length) return top.map(function (hr) { var nm = momentForHour(hr, n); return { t: fromMin(hr * 60), name: nm, label: "Rond " + hr + ":00 (" + counts[hr] + "x gerookt)", learned: true }; });
+    }
+    var wake = wakeFor(n), bed = bedFor(n);
+    var list = [
+      { t: addMin(wake, 10), name: "Net wakker", label: "Net wakker", learned: false },
+      { t: addMin(wake, 60), name: "Bij de koffie", label: "Bij de koffie", learned: false },
+      { t: "15:30", name: "Alleen thuis", label: "Alleen thuis, middag", learned: false }
+    ];
+    if (isTrainingDay(dayStart(n))) list.push({ t: addMin(state.training.to, 30), name: "Na de training", label: "Na de training", learned: false });
+    else list.push({ t: "20:00", name: "Alleen thuis", label: "Alleen thuis, avond", learned: false });
+    list.push({ t: addMin(bed, -120), name: "Laat op de avond", label: "Laat op de avond", learned: false });
+    return list;
+  }
+  // Moment as absolute Date within the "app day" (from wake time until bedtime, which can be after midnight).
+  function dayStart(n) {
+    var w = atTime(n, wakeFor(n));
+    if (n < w && n.getHours() < 5) w = addDays(w, -1);
+    return w;
+  }
+  function absTime(n, hhmm) {
+    var ds = dayStart(n), t = atTime(ds, hhmm);
+    if (t < ds) t = addDays(t, 1);
+    return t;
+  }
+  function nextRisk(n) {
+    var list = riskMoments(n).map(function (r) { return Object.assign({ at: absTime(n, r.t) }, r); }).filter(function (r) { return r.at > n; });
+    list.sort(function (a, b) { return a.at - b.at; });
+    return list[0] || null;
+  }
+  var MISSIONS = [
+    "Drink een groot glas water",
+    "30 minuten solliciteren of werken aan je eigen plan",
+    "10 minuten naar buiten, daglicht pakken",
+    "Eet iets echts, geen snack",
+    "Eigen training: 20 minuten bewegen",
+    "10 minuten opruimen",
+    "Stuur iemand een berichtje of bel iemand",
+    "Schrijf één ding op dat je vandaag hebt gewonnen",
+    "Lees je Pact",
+    "Ga ergens heen waar je niet kunt roken: sportschool, bieb, winkel",
+    "Bereid je volgende training voor",
+    "Leer 15 minuten iets over geld of ondernemen",
+    "Bepaal wat je het volgende uur doet"
+  ];
+  function daySlots(n) {
+    var ds = dayStart(n), wake = wakeFor(n), bed = bedFor(n);
+    var endAt = absTime(n, bed), slots = [];
+    var risks = riskMoments(n).map(function (r) { return Object.assign({ at: absTime(n, r.t) }, r); });
+    var seed = daysBetween(start(), ds);
+    var t = new Date(ds); t.setMinutes(0, 0, 0);
+    var i = 0;
+    while (t < endAt && i < 24) {
+      var end = new Date(t.getTime() + 3600000);
+      var risk = risks.filter(function (r) { return r.at >= t && r.at < end; })[0];
+      var key = ymd(ds) + "-" + i, kind, text, sub = "";
+      if (i === 0) { kind = "sun"; text = "Ochtendmissie"; sub = "Je wekker gaat om " + wake + ". Start meteen met je missie."; }
+      else if (end > new Date(endAt.getTime() - 90 * MIN)) { kind = "moon"; text = "Avondroutine"; sub = "Om " + bed + " licht uit."; }
+      else if ((i === 2 || i === 3) && ds.getDay() !== 0) { kind = "focus"; text = "UEFA A focusblok"; sub = "Je beste denkuren. Open Doelen en start een blok van 50 minuten." + (risk ? " Trek? " + planFor(risk.name).dan : ""); }
+      else if (isTrainingDay(ds) && t >= atTime(t, state.training.from) && t < atTime(t, state.training.to)) { kind = "train"; text = "Training geven"; sub = "Hier rook je niet. Je bent het voorbeeld."; }
+      else if (risk) { kind = "risk"; text = "Lastig moment: " + risk.label.toLowerCase(); var p = planFor(risk.name); sub = p.als + ", dan " + p.dan; }
+      else { kind = ""; text = MISSIONS[(i + seed * 5) % MISSIONS.length]; }
+      slots.push({ key: key, from: t, to: end, kind: kind, text: text, sub: sub });
+      t = end; i++;
+    }
+    return slots;
+  }
+  function currentSlot(n) { return daySlots(n).filter(function (s) { return n >= s.from && n < s.to; })[0] || null; }
+
+  // ---------- actions ----------
+  function award(key, amount, why) {
+    if (key && state.claimed[key]) return false;
+    if (key) state.claimed[key] = true;
+    state.bank += amount; save(); toast("+" + amount + " punten · " + why); return true;
+  }
+  function smoked(g) {
+    var n = new Date(), k = ymd(n);
+    var mins = Math.floor((n - new Date(state.lastSmoke)) / MIN);
+    state.bank += mins; state.bestStreak = Math.max(state.bestStreak, mins);
+    state.lastSmoke = n.toISOString();
+    state.smokes.push(n.toISOString()); state.smokes = state.smokes.slice(-300);
+    state.used[k] = Math.round(((state.used[k] || 0) + g) * 4) / 4;
+    save();
+  }
+
+  // ---------- helpers ----------
+  var screen = document.getElementById("screen");
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "class") el.className = attrs[k];
+      else if (k === "text") el.textContent = attrs[k];
+      else if (k === "html") el.innerHTML = attrs[k];
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), attrs[k]);
+      else el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c != null) el.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return el;
+  }
+  function toast(msg) {
+    var t = h("div", { class: "toast", role: "status", text: msg });
+    document.getElementById("app").appendChild(t);
+    setTimeout(function () { t.remove(); }, 2600);
+  }
+  function topline() {
+    var mk = function (id, label) { return h("button", { "aria-pressed": String(demo === id), onclick: function () { demo = id; render(); } }, [label]); };
+    return h("div", { class: "topline" }, [
+      h("div", { class: "brand", html: "Stop<span>it</span>" }),
+      h("div", { class: "demo", role: "group", "aria-label": "Voorbeeld bekijken" }, [mk("nu", "Nu"), mk("later", "Na stopdatum")])
+    ]);
+  }
+  function pactCard(compact) {
+    var P = state.pact;
+    var kids = [h("span", { class: "label", style: "color:inherit;opacity:.7", text: "Mijn Pact" })];
+    if (!compact) kids.push(h("p", { class: "pgoals", text: P.goals.join(" · ") }));
+    kids.push(h("ul", { class: "prules" }, P.rules.filter(Boolean).map(function (r) { return h("li", { text: r }); })));
+    if (!compact && P.why) kids.push(h("p", { class: "small", style: "opacity:.75", text: P.why }));
+    return h("section", { class: "pact" }, kids);
+  }
+  function slotCard(n, withNext) {
+    var s = currentSlot(n), out = [];
+    var nr = nextRisk(n);
+    if (s) {
+      var done = !!state.hourDone[s.key];
+      out.push(h("div", { class: "field-row" }, [
+        h("span", { class: "label", text: "Dit uur · " + fromMin(s.from.getHours() * 60) + " tot " + fromMin(s.to.getHours() * 60) }),
+        s.kind === "risk" ? h("span", { class: "pill warn", text: "Let op" }) : h("span", { class: "pill xp", text: "+10 punten" })
+      ]));
+      out.push(h("h2", { text: s.text }));
+      if (s.sub) out.push(h("p", { class: "muted", text: s.sub }));
+      out.push(h("button", { class: "btn" + (done ? " ghost" : ""), disabled: done ? "" : null, text: done ? "Gedaan" : "Gedaan", onclick: function () {
+        state.hourDone[s.key] = true; award("uur-" + s.key, 10, "uur gewonnen"); render();
+      } }));
+      if (done) out[out.length - 1].setAttribute("disabled", "");
+      else out[out.length - 1].removeAttribute("disabled");
+    } else {
+      out.push(h("span", { class: "label", text: "Nu" }));
+      out.push(h("h2", { text: "Tijd om te slapen" }));
+      out.push(h("p", { class: "muted", text: "Je bedtijd vannacht is " + bedFor(n) + ". Telefoon weg, licht uit. Morgen win je weer." }));
+    }
+    if (withNext && nr) {
+      var p = planFor(nr.name);
+      out.push(h("div", { class: "nextrisk" }, [
+        h("span", { class: "small", html: "<b>Over " + dur(nr.at - n) + "</b> · " + nr.label + (nr.learned ? "" : " (geschat)") }),
+        h("span", { class: "small", text: p.als + ", dan " + p.dan })
+      ]));
+    }
+    return h("div", { class: "card nowcard" }, out);
+  }
+
+  // ---------- Spel ----------
+  function viewSpel() {
+    var n = now(), st = stop(), out = [topline()];
+    var x = xp(), L = level(x), C = 2 * Math.PI * 40;
+    var svg = '<svg viewBox="0 0 92 92" aria-hidden="true"><circle class="track" cx="46" cy="46" r="40" fill="none" stroke-width="8"/><circle class="fill" cx="46" cy="46" r="40" fill="none" stroke-width="8" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + C.toFixed(1) + '"/></svg>';
+    out.push(h("section", { class: "game", "aria-label": "Je score" }, [
+      h("div", {}, [
+        h("div", { class: "lvl", text: "Level " + L.n }),
+        h("div", { class: "lvlname", text: L.name }),
+        h("div", { class: "xp" }, [h("span", { "data-live": "xp", text: x.toLocaleString("nl-NL") }), h("small", { text: "punten" })]),
+        h("div", { class: "streak" }, ["Rookvrij: ", h("b", { "data-live": "streak", text: dur(streakMs()) })])
+      ]),
+      h("div", { class: "minring", html: svg + '<div class="mid"><span><b data-live="sec">0</b>sec</span></div>' }),
+      L.to ? h("div", { class: "next" }, [
+        h("div", { class: "nbar" }, [h("i", { "data-live": "nbar", style: "width:" + ((x - L.from) / (L.to - L.from) * 100) + "%" })]),
+        h("div", { class: "nlabel" }, [h("span", { text: "Volgend level: " + L.next }), h("span", { "data-live": "togo", text: "nog " + (L.to - x) + " punten" })])
+      ]) : null
+    ]));
+    out.push(slotCard(n, true));
+    out.push(pactCard(true));
+
+    var sv = savings();
+    out.push(h("div", { class: "card goal" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Spaardoel" }), h("span", { class: "pill", style: "background:var(--money-soft);color:var(--money)", "data-live": "money", text: euro(sv, n > st ? 2 : 0) })]),
+      h("p", {}, [h("b", { text: state.goalName }), h("span", { class: "muted", text: " · " + euro(state.goalAmount) })]),
+      h("div", { class: "bar money" }, [h("i", { "data-live": "goalbar", style: "width:" + Math.min(100, sv / state.goalAmount * 100) + "%" })]),
+      h("p", { class: "small muted", text: n > st ? "Je geld tikt elke seconde door: " + euro(state.gramsPerDay * state.pricePerGram) + " per dag." : "Tijdens het afbouwen spaar je wat je minder gebruikt. Vanaf je stopdatum tikt het elke seconde door." })
+    ]));
+
+    if (n < st) {
+      var left = daysBetween(n, st), goal = goalFor(n), used = usedOn(n) || 0, over = used > goal;
+      out.push(h("div", { class: "card taper" }, [
+        h("div", { class: "field-row" }, [h("h2", { text: "Vandaag" }), h("span", { class: "pill" + (over ? " warn" : ""), text: over ? "Boven je doel" : "Max " + grams(goal) + " g" })]),
+        h("div", { class: "gram-ctrl" }, [
+          h("button", { class: "step", "aria-label": "Laatste kwart gram weghalen", text: "−", onclick: function () { var k = ymd(new Date()); state.used[k] = Math.max(0, (state.used[k] || 0) - 0.25); state.smokes.pop(); save(); render(); } }),
+          h("div", { style: "text-align:center" }, [h("div", { class: "val num", text: grams(used) + " g" }), h("div", { class: "small muted", text: "gebruikt vandaag" })]),
+          h("button", { class: "step", "aria-label": "Ik rook nu, kwart gram", text: "+", onclick: function () { smoked(0.25); toast("Geen excuses: één joint is één joint. Je punten blijven."); render(); } })
+        ]),
+        h("div", { class: "bar" + (over ? " over" : "") }, [h("i", { style: "width:" + (goal ? Math.min(100, used / goal * 100) : 100) + "%" })]),
+        h("p", { class: "small muted", text: "Nog " + left + (left === 1 ? " dag" : " dagen") + " tot je stopdatum (" + niceDate(st) + "). Tik + bij elke joint: zo leert de app wanneer jouw lastige momenten zijn." })
+      ]));
+    }
+    out.push(noteCard(n));
+    out.push(badgeCard());
+    if (n < st) out.push(planGrid(n)); else out.push(bodyCard(n - st));
+    if (n >= st) out.push(h("button", { class: "btn ghost", text: "Toch gerookt? Eerlijk noteren", onclick: function () {
+      if (demo === "later") { toast("In het voorbeeld kun je dit niet noteren"); return; }
+      smoked(0.25); toast("Geen excuses: één joint is één joint. Ga door."); render();
+    } }));
+    if (demo === "later") out.push(h("p", { class: "small muted", text: "Je bekijkt een voorbeeld van 9 dagen na je stopdatum." }));
+    lastMinute = Math.floor(streakMs() / MIN);
+    return out;
+  }
+  function noteCard(n) {
+    var k = ymd(n);
+    var savedLbl = h("span", { class: "small muted", text: state.notes[k] ? "Opgeslagen" : "" });
+    var ta = h("textarea", { id: "daynote", placeholder: "Hoe was je dag? Wat hielp, wat was lastig?", "aria-label": "Notitie van vandaag", oninput: function (e) {
+      var v = e.target.value; if (v.trim()) state.notes[k] = v; else delete state.notes[k]; save(); savedLbl.textContent = "Opgeslagen";
+    } });
+    ta.value = state.notes[k] || "";
+    var keys = Object.keys(state.notes).sort().reverse();
+    var older = keys.filter(function (x) { return x !== k; }).slice(0, 3);
+    var copyBtn = h("button", { class: "btn ghost small", style: "align-self:flex-start", text: "Alle notities kopiëren", onclick: function () {
+      var txt = Object.keys(state.notes).sort().map(function (d) { return niceDate(parseYmd(d)) + "\n" + state.notes[d]; }).join("\n\n");
+      if (!txt) { toast("Nog geen notities"); return; }
+      var fallback = function () { toast("Kopiëren lukt hier niet"); };
+      try { navigator.clipboard.writeText(txt).then(function () { toast(keys.length + " notities gekopieerd"); }, fallback); } catch (e) { fallback(); }
+    } });
+    return h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Notitie van vandaag" }), savedLbl]),
+      ta,
+      older.length ? h("div", { class: "history" }, older.map(function (d) {
+        return h("div", { class: "hist" }, [h("b", { text: parseYmd(d).getDate() + " " + MONTHS[parseYmd(d).getMonth()] }), h("span", { class: "muted", text: state.notes[d] })]);
+      })) : null,
+      h("p", { class: "small muted", text: "Eén notitie per dag. Later gaan ze mee naar de cloud." }),
+      copyBtn
+    ]);
+  }
+  function badgeList() {
+    var s = streakMs(), best = Math.max(state.bestStreak * MIN, s), M = state.morning;
+    var morningsDone = Object.keys(M.done).filter(function (k) { return (M.done[k] || []).length >= M.steps.length; }).length;
+    var morningFree = Object.keys(state.ochtendStreak).length;
+    var hours = Object.keys(state.hourDone).length;
+    var nightsOnTime = Object.keys(state.evening.done).filter(function (k) { return (state.evening.done[k] || []).length >= state.evening.steps.length; }).length;
+    if (demo === "later") { morningsDone = 7; morningFree = 12; hours = 64; nightsOnTime = 5; }
+    return [
+      ["1u", "Eerste uur", best >= 60 * MIN],
+      ["24u", "Hele dag", best >= DAY],
+      ["2d", "Langer dan in 5 jaar", best >= 2 * DAY],
+      ["7d", "Week vrij", best >= 7 * DAY],
+      ["30d", "Maand vrij", best >= 30 * DAY],
+      ["☀", "Ochtend­missie", morningsDone >= 1],
+      ["☀5", "5 rookvrije ochtenden", morningFree >= 5],
+      ["☾3", "3 nachten op tijd", nightsOnTime >= 3],
+      ["50u", "50 uren gewonnen", hours >= 50],
+      ["SOS5", "5x trek verslagen", state.cravingsBeaten >= 5 || demo === "later"],
+      ["€50", "€50 gespaard", savings() >= 50],
+      ["€" + state.goalAmount, state.goalName, savings() >= state.goalAmount]
+    ];
+  }
+  function badgeCard() {
+    var list = badgeList(), got = list.filter(function (b) { return b[2]; }).length;
+    return h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Badges" }), h("span", { class: "pill xp", text: got + " van " + list.length })]),
+      h("div", { class: "badges" }, list.map(function (b) {
+        return h("div", { class: "badge" + (b[2] ? " on" : "") }, [h("div", { class: "b", text: b[0] }), h("span", { text: b[1] })]);
+      }))
+    ]);
+  }
+  function planGrid(n) {
+    var s = start(), st = stop(), cells = [], total = daysBetween(s, st) + 1, first = Math.max(0, total - 21);
+    for (var i = first; i < total; i++) {
+      var d = addDays(s, i), cls = "", label;
+      if (i === total - 1) { cls = "stop"; label = "Stop"; }
+      else { label = short(goalFor(d)); if (d < startOfDay(n) && usedOn(d) !== null && usedOn(d) <= goalFor(d)) cls = "done"; }
+      if (ymd(d) === ymd(n) && cls !== "stop") cls += " today";
+      cells.push(h("div", { class: cls, title: niceDate(d), text: label }));
+    }
+    return h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Afbouwschema" }), h("span", { class: "small muted", text: "max gram per dag" })]),
+      h("div", { class: "days" }, cells)
+    ]);
+  }
+  function bodyCard(ms) {
+    var H = 3600000;
+    var m = [
+      [20 * MIN, "20 minuten:", "je hartslag en bloeddruk zakken."],
+      [12 * H, "12 uur:", "het koolmonoxide in je bloed is weer normaal."],
+      [2 * DAY, "Dag 2 tot 6:", "de ontwenning van weed is het zwaarst. Slecht slapen en prikkelbaar zijn is normaal en gaat over."],
+      [3 * DAY, "Dag 3:", "ademen gaat makkelijker, ruiken en proeven worden beter."],
+      [14 * DAY, "Week 2 tot 4:", "je slaap en dromen worden weer rustig."],
+      [30 * DAY, "Maand 1 tot 3:", "je longen werken beter en je hoest minder."]
+    ];
+    return h("div", { class: "card" }, [
+      h("h2", { text: "Wat er in je lijf gebeurt" }),
+      h("ul", { class: "list" }, m.map(function (x) {
+        return h("li", {}, [h("span", { class: "dot" + (ms >= x[0] ? " ok" : "") }), h("span", {}, [h("b", { text: x[1] + " " }), h("span", { class: "muted", text: x[2] })])]);
+      }))
+    ]);
+  }
+
+  var lastMinute = -1;
+  function tick() {
+    if (tab !== "vandaag") return;
+    var ms = streakMs(), sec = Math.floor(ms / 1000) % 60, x = xp(), L = level(x);
+    var q = function (k) { return screen.querySelector('[data-live="' + k + '"]'); };
+    var fill = screen.querySelector(".minring .fill");
+    if (fill) { var C = 2 * Math.PI * 40; fill.style.strokeDashoffset = String(C * (1 - sec / 60)); }
+    if (q("sec")) q("sec").textContent = String(sec);
+    if (q("xp")) q("xp").textContent = x.toLocaleString("nl-NL");
+    if (q("streak")) q("streak").textContent = dur(ms);
+    if (L.to && q("nbar")) { q("nbar").style.width = ((x - L.from) / (L.to - L.from) * 100) + "%"; q("togo").textContent = "nog " + (L.to - x) + " punten"; }
+    if (now() > stop() && q("money")) { var sv = savings(); q("money").textContent = euro(sv, 2); if (q("goalbar")) q("goalbar").style.width = Math.min(100, sv / state.goalAmount * 100) + "%"; }
+    var m = Math.floor(ms / MIN);
+    if (lastMinute >= 0 && m > lastMinute) {
+      var g = screen.querySelector(".game");
+      if (g) { var p = h("div", { class: "pop", text: "+1" }); g.appendChild(p); setTimeout(function () { p.remove(); }, 1500); }
+      if (level(x - 1).n !== L.n) { toast("Level " + L.n + ": " + L.name + "!"); setTimeout(render, 50); }
+    }
+    lastMinute = m;
+  }
+  setInterval(tick, 1000);
+
+  // ---------- Mijn dag ----------
+  var editing = false;
+  function viewDag() {
+    var n = now(), ds = dayStart(n), k = ymd(ds), M = state.morning, E = state.evening;
+    var wake = wakeFor(n), bed = bedFor(n);
+    var done = M.done[k] || [], plans = M.plans[k] || ["", "", ""];
+    var out = [topline()];
+    out.push(h("section", { class: "sunhero" }, [
+      h("span", { class: "label", text: "Mijn dag · " + niceDate(ds) }),
+      h("div", { class: "wake" }, [
+        h("div", {}, [h("div", { class: "small muted", text: "Wekker" }), h("div", { class: "clock", text: wake })]),
+        h("div", { style: "text-align:right" }, [h("div", { class: "small muted", text: "Licht uit" }), h("div", { class: "clock moon", text: bed })])
+      ]),
+      h("p", { text: "Trek voelt als altijd? Daarom heeft elk uur een eigen klusje. Zo heb je de hele dag iets te doen in plaats van een joint." })
+    ]));
+
+    // hour timeline
+    var slots = daySlots(n);
+    out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Uur voor uur" }), h("span", { class: "pill xp", text: slots.filter(function (s) { return state.hourDone[s.key]; }).length + " van " + slots.length + " gewonnen" })]),
+      h("ol", { class: "timeline" }, slots.map(function (s) {
+        var isNow = n >= s.from && n < s.to, isPast = n >= s.to, isDone = !!state.hourDone[s.key];
+        return h("li", { class: [s.kind, isNow ? "now" : "", isPast ? "past" : "", isDone ? "done" : ""].join(" ") }, [
+          h("span", { class: "time", text: fromMin(s.from.getHours() * 60) }),
+          h("div", { class: "t" }, [h("b", { text: s.text }), s.sub && (isNow || s.kind === "risk") ? h("span", { class: "small muted", text: s.sub }) : null]),
+          h("button", { class: "tick", "aria-pressed": String(isDone), "aria-label": "Gedaan: " + s.text, onclick: function () {
+            if (isDone) { delete state.hourDone[s.key]; save(); render(); return; }
+            if (s.from > n) { toast("Dit uur is nog niet begonnen"); return; }
+            state.hourDone[s.key] = true; award("uur-" + s.key, 10, "uur gewonnen"); render();
+          } })
+        ]);
+      })),
+      h("p", { class: "small muted", text: "In de echte app krijg je aan het begin van elk uur een seintje, en een kwartier vóór elk lastig moment." })
+    ]));
+
+    out.push(h("button", { class: "btn ghost", text: "Check-in doen (+40 punten)", onclick: function () { tab = "checkin"; render(); screen.scrollTop = 0; } }));
+    // morning smoke-free bonus
+    var wakeAt = atTime(ds, wake), noon = atTime(ds, "12:00");
+    if (noon < wakeAt) noon = addDays(noon, 0);
+    var freeSinceWake = lastSmoke() < wakeAt, claimKey = "ochtendvrij-" + k, claimed = !!state.claimed[claimKey];
+    var limit = toMin(wake) >= 600 ? addMin(wake, 150) : "12:00";
+    var limitAt = atTime(ds, limit);
+    var status, btn = null;
+    if (claimed || demo === "later") status = h("span", { class: "pill", text: "Gelukt: +150 punten" });
+    else if (!freeSinceWake && n >= wakeAt) status = h("span", { class: "pill warn", text: "Vandaag niet gelukt" });
+    else if (n < limitAt) status = h("span", { class: "pill sun", text: "Nog " + dur(limitAt - n) });
+    else { status = h("span", { class: "pill", text: "Gehaald!" }); btn = h("button", { class: "btn sun", text: "Claim 150 punten", onclick: function () { if (award(claimKey, 150, "rookvrije ochtend")) { state.ochtendStreak[k] = true; save(); } render(); } }); }
+    out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Rookvrij tot " + limit }), status]),
+      h("p", { class: "small muted", text: "Je rookt vaak in de ochtend. Haal je de eerste uren zonder, dan krijg je een flinke bonus." }),
+      btn
+    ]));
+
+    // mission list
+    if (!editing) {
+      var t = wake;
+      var items = M.steps.map(function (s, i) {
+        if (i > 0) t = addMin(t, M.steps[i - 1].m);
+        var isDone = done.indexOf(i) > -1;
+        return h("li", { class: isDone ? "done" : "" }, [
+          h("span", { class: "time", text: t }),
+          h("span", { class: "t", text: s.t }),
+          h("button", { class: "tick", "aria-pressed": String(isDone), "aria-label": (isDone ? "Niet klaar: " : "Klaar: ") + s.t, onclick: function () {
+            var arr = M.done[k] = (M.done[k] || []).slice(), at = arr.indexOf(i);
+            if (at > -1) arr.splice(at, 1); else { arr.push(i); award("stap-" + k + "-" + i, 20, s.t.toLowerCase()); }
+            if (arr.length === M.steps.length) award("missie-" + k, 100, "ochtendmissie compleet");
+            save(); render();
+          } })
+        ]);
+      });
+      out.push(h("div", { class: "card" }, [
+        h("div", { class: "field-row" }, [h("h2", { text: "Ochtendmissie" }), h("button", { class: "btn ghost small", text: "Aanpassen", onclick: function () { editing = true; render(); } })]),
+        h("div", { class: "bar sun" }, [h("i", { style: "width:" + (M.steps.length ? done.length / M.steps.length * 100 : 0) + "%" })]),
+        h("p", { class: "small muted", text: done.length + " van " + M.steps.length + " klaar · 20 punten per stap, 100 bonus als alles af is" }),
+        h("ul", { class: "mission" }, items)
+      ]));
+    } else {
+      var rows = M.steps.map(function (s, i) {
+        return h("div", { class: "edit-row" }, [
+          h("input", { type: "text", id: "st" + i, value: s.t, "aria-label": "Stap " + (i + 1), onchange: function (e) { s.t = e.target.value; save(); } }),
+          h("input", { type: "number", id: "sm" + i, value: String(s.m), min: "0", step: "1", inputmode: "numeric", "aria-label": "Minuten voor stap " + (i + 1), onchange: function (e) { s.m = Math.max(0, parseInt(e.target.value, 10) || 0); save(); } }),
+          h("button", { "aria-label": "Stap verwijderen", text: "×", onclick: function () { M.steps.splice(i, 1); save(); render(); } })
+        ]);
+      });
+      out.push(h("div", { class: "card" }, [
+        h("div", { class: "field-row" }, [h("h2", { text: "Missie aanpassen" }), h("button", { class: "btn small", text: "Klaar", onclick: function () { editing = false; render(); } })]),
+        h("p", { class: "small muted", text: "Stap en het aantal minuten dat hij duurt." })
+      ].concat(rows, [h("button", { class: "btn ghost", text: "Stap toevoegen", onclick: function () { M.steps.push({ t: "Nieuwe stap", m: 5 }); save(); render(); } })])));
+    }
+
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "3 dingen voor vandaag" }),
+      h("p", { class: "small muted", text: "Iets wat je dichter bij je doelen brengt. Klein mag." })
+    ].concat([0, 1, 2].map(function (i) {
+      return h("input", { type: "text", id: "plan" + i, value: plans[i] || "", placeholder: ["Bijvoorbeeld: 1 uur aan mijn plan werken", "Bijvoorbeeld: sporten om 18:00", "Bijvoorbeeld: €20 apart zetten"][i], "aria-label": "Ding " + (i + 1), onchange: function (e) {
+        var p = M.plans[k] = (M.plans[k] || ["", "", ""]).slice(); p[i] = e.target.value; save();
+        if (p.filter(function (x) { return x.trim(); }).length === 3) award("plan-" + k, 30, "dag gepland");
+      } });
+    }))));
+
+    // evening
+    var ed = E.done[k] || [];
+    out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Avondroutine" }), h("span", { class: "pill moon", text: "Licht uit " + bed })]),
+      h("ul", { class: "mission" }, E.steps.map(function (s, i) {
+        var isDone = ed.indexOf(i) > -1;
+        return h("li", { class: isDone ? "done" : "" }, [
+          h("span", { class: "time", text: addMin(bed, s.m) }),
+          h("span", { class: "t", text: s.t }),
+          h("button", { class: "tick moon", "aria-pressed": String(isDone), "aria-label": "Klaar: " + s.t, onclick: function () {
+            var arr = E.done[k] = (E.done[k] || []).slice(), at = arr.indexOf(i);
+            if (at > -1) arr.splice(at, 1); else { arr.push(i); award("avond-" + k + "-" + i, 15, s.t.toLowerCase()); }
+            if (arr.length === E.steps.length) award("avondklaar-" + k, 80, "op tijd naar bed");
+            save(); render();
+          } })
+        ]);
+      }))
+    ]));
+
+    // sleep plan
+    var days = [0, 2, 4, 6, 8, 10, 14].map(function (d) { var dt = addDays(start(), d); return [dt, bedFor(dt)]; });
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Slaapschema" }),
+      h("p", { class: "small muted", text: "Je bedtijd schuift elke dag 15 minuten naar voren, tot je doel. Je wekker schuift mee, zodat je steeds " + state.sleep.hours + " uur slaapt. Sta op je wektijd op, ook na een slechte nacht: dat zet je ritme het snelst goed." }),
+      h("div", { class: "field-row" }, [h("label", { for: "nowBed", text: "Nu slaap ik rond" }), h("input", { type: "time", id: "nowBed", value: state.sleep.nowBed, onchange: function (e) { if (e.target.value) { state.sleep.nowBed = e.target.value; save(); render(); } } })]),
+      h("div", { class: "field-row" }, [h("label", { for: "goalBed", text: "Ik wil slapen om" }), h("input", { type: "time", id: "goalBed", value: state.sleep.goalBed, onchange: function (e) { if (e.target.value) { state.sleep.goalBed = e.target.value; save(); render(); } } })]),
+      h("div", { class: "sleepsteps" }, days.map(function (d) { return h("div", {}, [h("span", { class: "small muted", text: d[0].getDate() + " " + MONTHS[d[0].getMonth()] }), h("b", { class: "num", text: d[1] })]); })),
+      h("ul", { class: "list small" }, [
+        "Sta elke dag op dezelfde tijd op, ook in het weekend. Dat zet je klok het snelst goed.",
+        "Pak binnen een uur na het opstaan daglicht. Dat staat al in je ochtendmissie.",
+        "Na 14:00 geen koffie of energiedrank meer.",
+        "Eerste week zonder weed slaap je slechter. Dat is normaal en gaat over. Blijf toch op je tijd naar bed gaan."
+      ].map(function (t) { return h("li", {}, [h("span", { class: "dot" }), h("span", { text: t })]); }))
+    ]));
+    return out;
+  }
+
+  // ---------- Doelen ----------
+  var STATUS = ["Open", "Bezig", "Klaar"];
+  function uefaProgress() { var d = state.uefa.docs; return d.length ? d.reduce(function (a, x) { return a + x.s; }, 0) / (d.length * 2) : 0; }
+  function focusMinutes(daysBack) {
+    var n = now(), tot = 0;
+    for (var i = 0; i < daysBack; i++) tot += state.uefa.minutes[ymd(addDays(n, -i))] || 0;
+    return demo === "later" ? tot + 540 : tot;
+  }
+  function finishFocus(early) {
+    var F = state.uefa.focus; if (!F) return;
+    var mins = Math.max(0, Math.min(F.len, Math.round((Math.min(Date.now(), F.end) - (F.end - F.len * MIN)) / MIN)));
+    var k = ymd(new Date());
+    state.uefa.minutes[k] = (state.uefa.minutes[k] || 0) + mins;
+    state.uefa.focus = null; save();
+    if (mins > 0) award(null, mins + (early ? 0 : 25), early ? mins + " min aan je UEFA A gewerkt" : "focusblok af, sterk");
+  }
+  setInterval(function () {
+    var F = state.uefa.focus; if (!F) return;
+    if (Date.now() >= F.end) { finishFocus(false); if (tab === "doelen") render(); return; }
+    var el = screen.querySelector('[data-live="focus"]');
+    if (el) { var s = Math.round((F.end - Date.now()) / 1000); el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  }, 1000);
+  function viewDoelen() {
+    var n = now(), U = state.uefa, P = state.pact, out = [topline()];
+    out.push(h("section", { style: "display:flex;flex-direction:column;gap:6px" }, [
+      h("span", { class: "label", text: "Waar je het voor doet" }),
+      h("h1", { text: "Mijn doelen" })
+    ]));
+    var pct = uefaProgress(), sv = savings();
+    var links = [
+      [P.goals[0] || "Financiële onafhankelijkheid", euro(sv) + " gespaard voor " + state.goalName, Math.min(1, sv / state.goalAmount), "var(--money)"],
+      [P.goals[1] || "Persoonlijke vrijheid", "Rookvrij: " + dur(streakMs()) + ". Stopdatum " + niceDate(stop()) + ".", Math.min(1, streakMs() / (30 * DAY)), "var(--accent)"],
+      [P.goals[2] || "Een betekenisvol leven", "UEFA A: " + Math.round(pct * 100) + "% van je documenten af", pct, "var(--xp)"]
+    ];
+    out.push(h("div", { class: "card" }, links.map(function (g) {
+      return h("div", { class: "goalrow" }, [
+        h("div", { class: "field-row" }, [h("b", { text: g[0] }), h("span", { class: "small muted num", text: Math.round(g[2] * 100) + "%" })]),
+        h("div", { class: "bar" }, [h("i", { style: "width:" + g[2] * 100 + "%;background:" + g[3] })]),
+        h("span", { class: "small muted", text: g[1] })
+      ]);
+    })));
+
+    // focus block
+    var F = U.focus, running = F && Date.now() < F.end;
+    var lenBtns = [25, 50, 90].map(function (m) {
+      return h("button", { class: "btn " + (m === 50 ? "" : "ghost"), text: m + " min", onclick: function () {
+        if (demo === "later") { toast("Dit werkt alleen in de Nu-weergave"); return; }
+        U.focus = { end: Date.now() + m * MIN, len: m }; save(); render();
+      } });
+    });
+    out.push(h("div", { class: "card focuscard" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "UEFA A focusblok" }), h("span", { class: "pill xp", text: "1 punt per minuut" })]),
+      running ? h("div", { class: "timer", "data-live": "focus", text: "" }) : h("p", { class: "muted", text: "Telefoon op stil, één document open, en gaan. Elke minuut telt als punt, een afgemaakt blok geeft 25 bonus." }),
+      running ? h("button", { class: "btn ghost", text: "Stoppen en minuten opslaan", onclick: function () { finishFocus(true); render(); } }) : h("div", { class: "row3" }, lenBtns),
+      h("div", { class: "row2" }, [
+        h("div", { class: "stat" }, [h("span", { class: "label", text: "Vandaag" }), h("span", { class: "v", text: focusMinutes(1) + " min" })]),
+        h("div", { class: "stat" }, [h("span", { class: "label", text: "Deze week" }), h("span", { class: "v", text: (focusMinutes(7) / 60).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " uur" })])
+      ])
+    ]));
+
+    // documents
+    var doneCount = U.docs.filter(function (d) { return d.s === 2; }).length;
+    out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "UEFA A documenten" }), h("span", { class: "pill", text: doneCount + " van " + U.docs.length + " klaar" })]),
+      h("div", { class: "bar" }, [h("i", { style: "width:" + pct * 100 + "%;background:var(--xp)" })]),
+      h("p", { class: "small muted", text: "Tik op de status om hem te veranderen. Dit zijn voorbeelden: pas de lijst aan naar wat jouw opleiding vraagt." }),
+      h("ul", { class: "docs" }, U.docs.map(function (d, i) {
+        return h("li", {}, [
+          h("input", { type: "text", id: "doc" + i, value: d.t, "aria-label": "Document " + (i + 1), onchange: function (e) { d.t = e.target.value.trim() || d.t; save(); } }),
+          h("button", { class: "status s" + d.s, text: STATUS[d.s], "aria-label": "Status van " + d.t + ": " + STATUS[d.s], onclick: function () {
+            d.s = (d.s + 1) % 3; save();
+            if (d.s === 2) award("doc-" + i + "-" + d.t, 100, d.t + " klaar");
+            render();
+          } })
+        ]);
+      })),
+      h("div", { class: "row2" }, [
+        h("button", { class: "btn ghost small", text: "Document toevoegen", onclick: function () { U.docs.push({ t: "Nieuw document", s: 0 }); save(); render(); } }),
+        h("button", { class: "btn ghost small", text: "Laatste weghalen", onclick: function () { if (U.docs.length) { U.docs.pop(); save(); render(); } } })
+      ]),
+      h("label", { class: "field", for: "deadline" }, [h("span", { class: "label", text: "Inleverdatum" }),
+        h("input", { type: "date", id: "deadline", value: U.deadline || "", onchange: function (e) { U.deadline = e.target.value; save(); render(); } })]),
+      U.deadline ? h("p", { class: "small muted", text: (function () {
+        var left = daysBetween(n, parseYmd(U.deadline)), open = U.docs.filter(function (d) { return d.s < 2; }).length;
+        if (left < 0) return "De inleverdatum is voorbij.";
+        return "Nog " + left + " dagen. " + (open ? "Met " + open + " documenten open is dat ongeveer " + Math.max(1, Math.round(left / open)) + " dagen per document." : "Alles is klaar!");
+      })() }) : null
+    ]));
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Waarom dit bij stoppen helpt" }),
+      h("p", { class: "muted", text: "Weed vult tijd. Je UEFA A vult hem beter. Elke ochtend twee uur focus is precies het moment waarop je anders zou roken, en het brengt je dichter bij werk als trainer." })
+    ]));
+    return out;
+  }
+
+  // ---------- Check-in ----------
+  var draft = null;
+  function viewCheckin() {
+    var n = now(), part = n.getHours() >= 4 && n.getHours() < 15 ? "ochtend" : "avond", k = ymd(n);
+    if (!draft) draft = { mood: null, crave: 5, triggers: [], note: "" };
+    var out = [topline(), h("section", { style: "display:flex;flex-direction:column;gap:6px" }, [
+      h("span", { class: "label", text: niceDate(n) + " · " + part }),
+      h("h1", { text: part === "ochtend" ? "Hoe begin je de dag?" : "Hoe ging het vandaag?" }),
+      h("p", { class: "small muted", text: "Een check-in levert 40 punten op. Hoe vaker je hem doet, hoe beter de app je lastige momenten leert kennen." })
+    ])];
+    var moods = ["Slecht", "Matig", "Oké", "Goed", "Top"];
+    out.push(h("div", { class: "card" }, [
+      h("h3", { text: "Hoe voel je je?" }),
+      h("div", { class: "scale", role: "group", "aria-label": "Stemming" }, moods.map(function (m, i) {
+        return h("button", { "aria-pressed": String(draft.mood === i), onclick: function () { draft.mood = i; render(); } }, [m]);
+      }))
+    ]));
+    var cv = h("b", { class: "num", text: String(draft.crave) });
+    out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h3", { text: "Hoeveel trek heb je?" }), h("span", {}, [cv, h("span", { class: "muted", text: " / 10" })])]),
+      h("input", { type: "range", id: "crave", min: "0", max: "10", value: String(draft.crave), "aria-label": "Trek van 0 tot 10", oninput: function (e) { draft.crave = +e.target.value; cv.textContent = e.target.value; } }),
+      h("div", { class: "field-row small muted" }, [h("span", { text: "Geen" }), h("span", { text: "Heel erg" })])
+    ]));
+    var trig = ["Net wakker", "Bij de koffie", "Alleen thuis", "Verveling", "Stress", "Na de training", "'s Avonds laat", "Slecht geslapen"];
+    out.push(h("div", { class: "card" }, [
+      h("h3", { text: part === "ochtend" ? "Wat kan vandaag lastig worden?" : "Wanneer kreeg je trek?" }),
+      h("div", { class: "chips" }, trig.map(function (t) {
+        var on = draft.triggers.indexOf(t) > -1;
+        return h("button", { "aria-pressed": String(on), onclick: function () { if (on) draft.triggers.splice(draft.triggers.indexOf(t), 1); else draft.triggers.push(t); render(); } }, [t]);
+      }))
+    ]));
+    var note = h("textarea", { id: "note", placeholder: "Wat ging goed, wat was moeilijk?", oninput: function (e) { draft.note = e.target.value; } });
+    note.value = draft.note;
+    out.push(h("div", { class: "card" }, [h("label", { class: "field", for: "note" }, [h("h3", { text: "Iets kwijt?" })]), note]));
+    out.push(h("button", { class: "btn", text: "Check-in opslaan", onclick: function () {
+      if (draft.mood === null) { toast("Kies eerst hoe je je voelt"); return; }
+      state.checkins.unshift({ at: n.toISOString(), part: part, mood: draft.mood, crave: draft.crave, triggers: draft.triggers.slice(), note: draft.note });
+      state.checkins = state.checkins.slice(0, 60); save(); draft = null;
+      if (!award("checkin-" + k + "-" + part, 40, "check-in")) toast("Check-in opgeslagen");
+      render();
+    } }));
+    var hist = state.checkins.slice(0, 5);
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Eerdere check-ins" }),
+      hist.length ? h("div", { class: "history" }, hist.map(function (c) {
+        var d = new Date(c.at);
+        return h("div", { class: "hist" }, [
+          h("b", { text: d.getDate() + " " + MONTHS[d.getMonth()] + " · " + c.part }),
+          h("span", { class: "muted", text: moods[c.mood] + ", trek " + c.crave + "/10" + (c.triggers.length ? " · " + c.triggers.join(", ") : "") }),
+          c.note ? h("span", { style: "grid-column: 1 / -1", text: c.note }) : null
+        ]);
+      })) : h("p", { class: "muted", text: "Je eerste check-in komt hier te staan." })
+    ]));
+    return out;
+  }
+
+  // ---------- SOS ----------
+  var breathTimer = null, sosEnd = null, sosTick = null;
+  function stopSos() { clearInterval(breathTimer); clearInterval(sosTick); breathTimer = sosTick = null; sosEnd = null; }
+  function viewSos() {
+    var n = now(), plan = planFor(momentForHour(n.getHours(), n));
+    var out = [h("section", { class: "sos-head" }, [
+      h("span", { class: "label", text: "Trek" }),
+      h("h1", { text: "Dit gaat voorbij." }),
+      h("p", { class: "muted", text: "Trek komt in een golf en zakt meestal binnen 10 minuten. Adem mee en wacht hem af. Verslaan levert 75 punten op." })
+    ])];
+    out.push(pactCard(false));
+    out.push(h("div", { class: "card" }, [
+      h("span", { class: "label", text: "Je plan voor nu" }),
+      h("p", {}, [h("b", { text: plan.als + ", " }), h("span", { text: "dan " + plan.dan })])
+    ]));
+    var ring = h("div", { class: "ring", "aria-hidden": "true" }, [h("div", { class: "core" }), h("div", { class: "txt", text: "Tik start" })]);
+    var timer = h("div", { class: "timer", role: "timer", text: "10:00" });
+    var startBtn = h("button", { class: "btn sos", text: "Start 10 minuten", onclick: function () {
+      if (sosEnd) return;
+      sosEnd = Date.now() + 600000; startBtn.disabled = true; startBtn.textContent = "Bezig... je kunt dit";
+      var phases = [["in", "Adem in", 4], ["hold", "Vasthouden", 4], ["", "Adem uit", 4], ["out", "Wacht", 4]], pi = 0, left = 0;
+      function phase() { if (left <= 0) { var p = phases[pi % 4]; ring.className = "ring " + p[0]; ring.lastChild.textContent = p[1]; left = p[2]; pi++; } left--; }
+      phase(); breathTimer = setInterval(phase, 1000);
+      sosTick = setInterval(function () {
+        var s = Math.max(0, Math.round((sosEnd - Date.now()) / 1000));
+        timer.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+        if (s === 0) { stopSos(); ring.className = "ring"; ring.lastChild.textContent = "Klaar"; startBtn.disabled = false; startBtn.textContent = "Nog een keer"; }
+      }, 250);
+    } });
+    out.push(h("div", { class: "breath" }, [ring]), timer, startBtn);
+    out.push(h("button", { class: "btn", text: "Trek is weg, gelukt", onclick: function () {
+      stopSos(); state.cravingsBeaten++; save(); award(null, 75, "trek verslagen"); tab = "vandaag"; render();
+    } }));
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Doe even iets anders" }),
+      h("ul", { class: "list" }, ["Trek in tabak? Neem een nicotinekauwgom. Volg de bijsluiter.", "Drink een groot glas koud water", "Loop 5 minuten naar buiten", "Stuur iemand een berichtje", "Spring onder de douche"].map(function (t) {
+        return h("li", {}, [h("span", { class: "dot" }), h("span", { text: t })]);
+      }))
+    ]));
+    out.push(h("div", { class: "card links" }, [
+      h("h2", { text: "Hulp van een mens" }),
+      h("p", { class: "small muted", text: "Gratis en anoniem, ook zonder huisarts. Na 5 jaar elke dag blowen helpt een coach echt." }),
+      h("a", { href: "https://www.jellinek.nl", target: "_blank", rel: "noopener", text: "jellinek.nl: hulp bij stoppen met blowen" }),
+      h("a", { href: "https://www.ikstopnu.nl", target: "_blank", rel: "noopener", text: "ikstopnu.nl: gratis coaching bij stoppen met roken" })
+    ]));
+    return out;
+  }
+
+  // ---------- Meer ----------
+  function viewMeer() {
+    var out = [topline(), h("h1", { text: "Instellingen" })];
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Je plan" }),
+      h("label", { class: "field", for: "stopdate" }, [h("span", { class: "label", text: "Stopdatum weed en tabak" }),
+        h("input", { type: "date", id: "stopdate", value: state.stopDate, min: ymd(addDays(today0, 1)), onchange: function (e) { if (!e.target.value) return; state.stopDate = e.target.value; save(); toast("Stopdatum: " + niceDate(stop())); render(); } })]),
+      h("p", { class: "small muted", text: "Tot die dag bouw je af van " + short(state.gramsPerDay) + " g naar 0, in " + taperDays() + " dagen." }),
+      numRow("gpd", "Gram weed per dag (was)", state.gramsPerDay, 0.25, function (v) { state.gramsPerDay = v; }),
+      numRow("ppg", "Prijs per gram (€)", state.pricePerGram, 0.5, function (v) { state.pricePerGram = v; })
+    ]));
+
+    var P = state.pact;
+    var goalsTa = h("textarea", { id: "pactGoals", "aria-label": "Mijn doelen, één per regel", onchange: function (e) { P.goals = lines(e.target.value); save(); toast("Pact opgeslagen"); } });
+    goalsTa.value = P.goals.join("\n");
+    var rulesTa = h("textarea", { id: "pactRules", "aria-label": "Mijn regels, één per regel", style: "min-height:120px", onchange: function (e) { P.rules = lines(e.target.value); save(); toast("Pact opgeslagen"); } });
+    rulesTa.value = P.rules.join("\n");
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Mijn Pact" }),
+      h("p", { class: "small muted", text: "Je ziet je Pact op het Spel-scherm, bij SOS en elke ochtend in je missie." }),
+      h("label", { class: "label", for: "pactGoals", text: "Mijn doelen" }), goalsTa,
+      h("label", { class: "label", for: "pactRules", text: "Mijn regels" }), rulesTa
+    ]));
+
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Als-dan-plannen" }),
+      h("p", { class: "small muted", text: "Voor elk lastig moment kies je nu al wat je dan doet. De app laat het plan zien op het moment zelf." })
+    ].concat(state.ifthen.map(function (p, i) {
+      return h("div", { class: "ifthen" }, [
+        h("span", { class: "label", text: p.moment }),
+        h("input", { type: "text", id: "als" + i, value: p.als, "aria-label": p.moment + ": als", onchange: function (e) { p.als = e.target.value; save(); } }),
+        h("div", { class: "dan" }, [h("span", { class: "small muted", text: "dan" }), h("input", { type: "text", id: "dan" + i, value: p.dan, "aria-label": p.moment + ": dan", onchange: function (e) { p.dan = e.target.value; save(); } })])
+      ]);
+    }))));
+
+    var DN = ["zo", "ma", "di", "wo", "do", "vr", "za"];
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Training geven" }),
+      h("p", { class: "small muted", text: "Op deze dagen zet de app je training in je dag en verwacht hij een lastig moment als je thuiskomt." }),
+      h("div", { class: "chips", role: "group", "aria-label": "Trainingsdagen" }, [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+        var on = state.training.days.indexOf(d) > -1;
+        return h("button", { "aria-pressed": String(on), onclick: function () { var a = state.training.days; if (on) a.splice(a.indexOf(d), 1); else a.push(d); save(); render(); } }, [DN[d]]);
+      })),
+      h("div", { class: "field-row" }, [h("label", { for: "trFrom", text: "Van" }), h("input", { type: "time", id: "trFrom", value: state.training.from, onchange: function (e) { if (e.target.value) { state.training.from = e.target.value; save(); } } })]),
+      h("div", { class: "field-row" }, [h("label", { for: "trTo", text: "Tot" }), h("input", { type: "time", id: "trTo", value: state.training.to, onchange: function (e) { if (e.target.value) { state.training.to = e.target.value; save(); } } })])
+    ]));
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Spaardoel" }),
+      h("label", { class: "field", for: "goalName" }, [h("span", { class: "label", text: "Waar spaar je voor?" }),
+        h("input", { type: "text", id: "goalName", value: state.goalName, onchange: function (e) { state.goalName = e.target.value.trim() || "Mijn doel"; save(); } })]),
+      numRow("goalAmt", "Bedrag (€)", state.goalAmount, 5, function (v) { state.goalAmount = Math.max(1, v); }),
+      h("p", { class: "small muted", text: "Nu ingevuld als voorbeeld. Kies iets dat bij je doelen past." })
+    ]));
+    function sw(key, label) {
+      var s = h("label", { class: "switch" }, [h("input", { type: "checkbox", id: key, "aria-label": label, onchange: function (e) { state.reminders[key] = e.target.checked; save(); } }), h("span")]);
+      s.firstChild.checked = !!state.reminders[key];
+      return h("div", { class: "field-row" }, [h("span", { text: label }), s]);
+    }
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Seintjes" }),
+      sw("hourly", "Elk uur je nieuwe klusje"),
+      sw("risk", "Kwartier vóór een lastig moment"),
+      h("p", { class: "small muted", text: "Meldingen op je iPhone komen via je Agenda: importeer de twee agenda-bestanden die je in de chat kreeg. Wekker, focusblok, lastige momenten en bedtijd gaan dan vanzelf af." })
+    ]));
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Stopit op je beginscherm" }),
+      h("ol", { class: "reasons small" }, [
+        "Open de link van Stopit in Safari op je iPhone en log in bij Claude.",
+        "Tik onderaan op het Deel-icoon (vierkant met pijl omhoog).",
+        "Kies 'Zet op beginscherm' en tik op 'Voeg toe'.",
+        "Open Stopit voortaan via het icoon, net als een app."
+      ].map(function (t) { return h("li", { text: t }); }))
+    ]));
+    var confirmBox = h("div", { hidden: "", style: "display:flex;flex-direction:column;gap:8px" }, [
+      h("p", { class: "small", text: "Weet je het zeker? Je punten, check-ins en notities worden gewist." }),
+      h("div", { class: "row2" }, [
+        h("button", { class: "btn ghost", text: "Annuleren", onclick: function () { confirmBox.hidden = true; } }),
+        h("button", { class: "btn sos", text: "Ja, wissen", onclick: function () { state = defaults(); save(); toast("Alles gewist"); render(); } })
+      ])
+    ]);
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Je gegevens" }),
+      h("p", { class: "small muted", text: cloud.status === "cloud" ? "Opgeslagen in je Claude-account. Alleen jij kunt ze zien, ook op een ander toestel." : cloud.status === "error" ? "Opslaan in je account lukte niet. Je gegevens staan wel op dit toestel." : "Je gegevens staan op dit toestel. Ben je ingelogd bij Claude, dan worden ze ook in je account bewaard." }),
+      h("button", { class: "btn ghost", text: "Alles wissen en opnieuw beginnen", onclick: function () { confirmBox.hidden = false; } }),
+      confirmBox
+    ]));
+    return out;
+  }
+  function lines(v) { return v.split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
+  function numRow(id, label, val, step, set) {
+    return h("div", { class: "field-row" }, [
+      h("label", { for: id, text: label }),
+      h("input", { type: "number", id: id, value: String(val), step: String(step), min: "0", inputmode: "decimal", onchange: function (e) {
+        var v = parseFloat(String(e.target.value).replace(",", ".")); if (!(v >= 0)) return; set(v); save(); render();
+      } })
+    ]);
+  }
+
+  // ---------- render ----------
+  function render() {
+    if (tab !== "sos") stopSos();
+    var views = { vandaag: viewSpel, dag: viewDag, sos: viewSos, checkin: viewCheckin, doelen: viewDoelen, instellingen: viewMeer };
+    var scroll = screen.scrollTop;
+    screen.replaceChildren.apply(screen, views[tab]());
+    screen.scrollTop = scroll;
+    document.querySelectorAll(".tabs button").forEach(function (b) {
+      if (b.dataset.tab === tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    tick();
+  }
+  document.querySelectorAll(".tabs button").forEach(function (b) {
+    b.addEventListener("click", function () { if (tab !== b.dataset.tab) { tab = b.dataset.tab; editing = false; render(); screen.scrollTop = 0; } });
+  });
+  render();
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+</script>
+</body>
+</html>
