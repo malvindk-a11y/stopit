@@ -365,9 +365,9 @@ ol.brief li { grid-template-columns: 1fr; }
         { moment: "Laat op de avond", als: "Als ik 's avonds laat trek krijg", dan: "start ik mijn avondroutine en leg ik mijn telefoon weg." },
         { moment: "Elk ander moment", als: "Als ik ergens anders trek krijg", dan: "tik ik op SOS en wacht ik 10 minuten." }
       ],
-      training: { days: [1, 3, 5], from: "19:00", to: "21:00" },
+      training: { days: [3, 6], from: "14:00", to: "15:30" },
       sleep: { nowBed: "00:00", goalBed: "00:00", hours: 8 },
-      sleepV: 2,
+      sleepV: 2, trainV: 1,
       reminders: { hourly: true, risk: true },
       morning: {
         steps: [
@@ -422,6 +422,7 @@ ol.brief li { grid-template-columns: 1fr; }
     var st = Object.assign(defaults(), saved);
     ["morning", "evening", "sleep", "pact", "reminders", "training", "uefa"].forEach(function (k) { st[k] = Object.assign(defaults()[k], saved[k] || {}); });
     if (st.sleepV !== 2) { st.sleep = { nowBed: "00:00", goalBed: "00:00", hours: 8 }; st.sleepV = 2; }
+    if (st.trainV !== 1) { st.training = { days: [3, 6], from: "14:00", to: "15:30" }; st.trainV = 1; }
     return st;
   }
   var state;
@@ -532,8 +533,8 @@ ol.brief li { grid-template-columns: 1fr; }
   function isTrainingDay(d) { return state.training.days.indexOf(d.getDay()) > -1; }
   function momentForHour(hr, d) {
     if (hr >= 4 && hr < 13) return "Net wakker";
-    if (hr >= 13 && hr < 18) return "Alleen thuis";
-    if (hr >= 18 && hr < 23) return d && isTrainingDay(d) ? "Na de training" : "Alleen thuis";
+    if (hr >= 13 && hr < 18) return d && isTrainingDay(d) && hr >= 15 ? "Na de training" : "Alleen thuis";
+    if (hr >= 18 && hr < 23) return "Alleen thuis";
     return "Laat op de avond";
   }
   function riskMoments(n) {
