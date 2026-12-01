@@ -244,6 +244,22 @@ textarea { min-height: 76px; resize: vertical; }
 .sleepsteps { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .sleepsteps div { display: flex; flex-direction: column; gap: 2px; background: var(--bg); border-radius: 8px; padding: 6px 2px; min-width: 0; font-size: 12px; }
 .sleepsteps span { font-size: 10px; }
+.pill.nowpill { background: var(--sun); color: #fff; }
+.mission.plain li { grid-template-columns: 1fr auto; }
+.dayline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.dayline a { text-align: center; font-size: 12px; font-weight: 600; padding: 6px 2px; border-radius: 999px; text-decoration: none; color: var(--muted); background: var(--surface); }
+.dayline a.past { opacity: .55; text-decoration: line-through; }
+.dayline a.now { background: var(--sun); color: #fff; }
+.part { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 12px; }
+.part.cur { padding: 12px; margin-inline: -12px; border-radius: 20px; background: var(--sun-soft); }
+.parthead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.parthead h2 { font-size: 22px; }
+details.part > summary { list-style: none; cursor: pointer; }
+details.part > summary::-webkit-details-marker { display: none; }
+details.part > summary .parthead::after { content: "Tik om te openen"; font-size: 12px; color: var(--muted); margin-left: auto; }
+details.part[open] > summary .parthead::after { content: "Sluiten"; }
+details.part { opacity: .8; }
+.part > .timeline, details.part > .timeline { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px; }
 .briefcard { border: 2px solid var(--sun); }
 .card a { color: var(--accent); font-weight: 600; }
 .brief { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
@@ -284,8 +300,8 @@ ol.brief li { grid-template-columns: 1fr; }
 <div class="app" id="app">
   <main class="screen" id="screen"></main>
   <nav class="tabs" aria-label="Menu">
-    <button data-tab="vandaag" aria-current="page"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Spel</button>
-    <button data-tab="dag"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Mijn dag</button>
+    <button data-tab="dag" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Mijn dag</button>
+    <button data-tab="vandaag"><svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z"/></svg>Spel</button>
     <button data-tab="sos" class="sosbtn"><span class="circle">SOS</span>Trek</button>
     <button data-tab="doelen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>Doelen</button>
     <button data-tab="instellingen"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Meer</button>
@@ -350,7 +366,8 @@ ol.brief li { grid-template-columns: 1fr; }
         { moment: "Elk ander moment", als: "Als ik ergens anders trek krijg", dan: "tik ik op SOS en wacht ik 10 minuten." }
       ],
       training: { days: [1, 3, 5], from: "19:00", to: "21:00" },
-      sleep: { nowBed: "03:00", goalBed: "23:30", hours: 8 },
+      sleep: { nowBed: "00:00", goalBed: "00:00", hours: 8 },
+      sleepV: 2,
       reminders: { hourly: true, risk: true },
       morning: {
         steps: [
@@ -404,6 +421,7 @@ ol.brief li { grid-template-columns: 1fr; }
   function hydrate(saved) {
     var st = Object.assign(defaults(), saved);
     ["morning", "evening", "sleep", "pact", "reminders", "training", "uefa"].forEach(function (k) { st[k] = Object.assign(defaults()[k], saved[k] || {}); });
+    if (st.sleepV !== 2) { st.sleep = { nowBed: "00:00", goalBed: "00:00", hours: 8 }; st.sleepV = 2; }
     return st;
   }
   var state;
@@ -455,7 +473,7 @@ ol.brief li { grid-template-columns: 1fr; }
   })();
 
   var demo = "nu";
-  var tab = "vandaag";
+  var tab = "dag";
 
   function now() {
     if (demo === "later") { var d = addDays(parseYmd(state.stopDate), 9); d.setHours(14, 20, new Date().getSeconds(), 0); return d; }
@@ -580,7 +598,7 @@ ol.brief li { grid-template-columns: 1fr; }
       var risk = risks.filter(function (r) { return r.at >= t && r.at < end; })[0];
       var key = ymd(ds) + "-" + i, kind, text, sub = "";
       if (i === 0) { kind = "sun"; text = "Ochtendmissie"; sub = "Je wekker gaat om " + wake + ". Start meteen met je missie."; }
-      else if (end > new Date(endAt.getTime() - 90 * MIN)) { kind = "moon"; text = "Avondroutine"; sub = "Om " + bed + " licht uit."; }
+      else if (t >= new Date(endAt.getTime() - 90 * MIN)) { kind = "moon"; text = "Avondroutine"; sub = "Om " + bed + " licht uit."; }
       else if (t.getHours() === 22) { kind = "check"; text = "Avond-check"; sub = "Rookvrij gebleven? Check je slaapdoel voor vannacht."; }
       else if ((i === 2 || i === 3) && ds.getDay() !== 0) { kind = "focus"; text = "UEFA A focusblok"; sub = "Je beste denkuren. Open Doelen en start een blok van 50 minuten." + (risk ? " Trek? " + planFor(risk.name).dan : ""); }
       else if (isTrainingDay(ds) && t >= atTime(t, state.training.from) && t < atTime(t, state.training.to)) { kind = "train"; text = "Training geven"; sub = "Hier rook je niet. Je bent het voorbeeld."; }
@@ -903,67 +921,104 @@ ol.brief li { grid-template-columns: 1fr; }
     return h("div", { class: "card" }, [
       h("div", { class: "field-row" }, [h("h2", { text: "Frictie: maak het moeilijk" }), h("span", { class: "pill", text: done + " van " + FRICTION.length })]),
       h("p", { class: "small muted", text: "Wat er niet is, rook je niet automatisch. Een deel doe je nu, de rest uiterlijk op je stopdatum." }),
-      h("ul", { class: "mission" }, FRICTION.map(function (f) {
+      h("ul", { class: "mission plain" }, FRICTION.map(function (f) {
         var on = !!F[f];
-        return h("li", { class: on ? "done" : "" }, [h("span", { class: "time", text: "" }), h("span", { class: "t", text: f }),
+        return h("li", { class: on ? "done" : "" }, [h("span", { class: "t", text: f }),
           h("button", { class: "tick", "aria-pressed": String(on), "aria-label": f, onclick: function () { F[f] = !on; save(); if (!on) award("frictie-" + f, 20, f.toLowerCase()); render(); } })]);
       }))
     ]);
   }
+  function midCard(k, m, bed) {
+    var mins = state.uefa.minutes[ymd(new Date())] || 0;
+    return h("div", { class: "card briefcard" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Middag-check" }), m.mid ? h("span", { class: "pill", text: m.mid === "ja" ? "Gedaan" : "Ingehaald" }) : h("span", { class: "pill xp", text: "+30 punten" })]),
+      h("p", { text: "Heb je je UEFA A-focusblok gedaan? Vandaag " + mins + " minuten gelogd." }),
+      m.mid ? null : h("div", { class: "row2" }, [
+        h("button", { class: "btn", text: "Ja, gedaan", onclick: function () { m.mid = "ja"; save(); award("mid-" + k, 30, "focusblok gedaan"); render(); } }),
+        h("button", { class: "btn ghost", text: "Nee, nu alsnog", onclick: function () { m.mid = "nee"; save(); tab = "doelen"; render(); screen.scrollTop = 0; } })
+      ]),
+      h("p", { class: "small muted", text: "Vanavond om " + addMin(bed, -90) + " start je avondroutine." })
+    ]);
+  }
+  function eveCard(n, ds, k, m, bed) {
+    var eveAt = absTime(n, "22:00");
+    var used = usedOn(ds) || 0, before = n < stop();
+    var clean = before ? used <= goalFor(ds) : used === 0;
+    var open = n >= eveAt;
+    return h("div", { class: "card briefcard" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Avond-check 22:00" }), m.eve ? h("span", { class: "pill", text: "Afgesloten" }) : h("span", { class: "pill moon", text: open ? "Nu" : "Straks" })]),
+      h("p", { text: before ? (clean ? "Je zit vandaag binnen je doel (" + grams(used) + " van max " + grams(goalFor(ds)) + " g)." : "Je zit vandaag boven je doel. Geen excuses, morgen weer volgens plan.") : (clean ? "Vandaag rookvrij. Sterk." : "Vandaag heb je gerookt. Eén dag is geen excuus: morgen weer protocol.") }),
+      h("p", { class: "small muted", text: "Uiterlijk " + bed + " licht uit, telefoon weg. Morgen gaat je wekker om " + wakeFor(addDays(ds, 1)) + "." }),
+      m.eve ? null : h("button", { class: "btn", disabled: open ? null : "", text: !open ? "Beschikbaar vanaf 22:00" : clean ? "Dag afsluiten (+100 punten)" : "Dag afsluiten", onclick: function () {
+        if (!open) return;
+        m.eve = true; save(); if (clean) award("eve-" + k, 100, before ? "binnen je doel" : "rookvrije dag"); else toast("Afgesloten. Morgen weer."); render();
+      } })
+    ]);
+  }
+  function slotList(n, slots) {
+    if (!slots.length) return null;
+    return h("ol", { class: "timeline" }, slots.map(function (s) {
+      var isNow = n >= s.from && n < s.to, isPast = n >= s.to, isDone = !!state.hourDone[s.key];
+      return h("li", { class: [s.kind, isNow ? "now" : "", isPast ? "past" : "", isDone ? "done" : ""].join(" ") }, [
+        h("span", { class: "time", text: fromMin(s.from.getHours() * 60) }),
+        h("div", { class: "t" }, [h("b", { text: s.text }), s.sub && (isNow || s.kind === "risk") ? h("span", { class: "small muted", text: s.sub }) : null]),
+        h("button", { class: "tick", "aria-pressed": String(isDone), "aria-label": "Gedaan: " + s.text, onclick: function () {
+          if (isDone) { delete state.hourDone[s.key]; save(); render(); return; }
+          if (s.from > n) { toast("Dit uur is nog niet begonnen"); return; }
+          state.hourDone[s.key] = true; award("uur-" + s.key, 10, "uur gewonnen"); render();
+        } })
+      ]);
+    }));
+  }
   function viewDag() {
-    var n = now(), ds = dayStart(n), k = ymd(ds), M = state.morning, E = state.evening;
+    var n = now(), ds = dayStart(n), k = ymd(ds), M = state.morning, E = state.evening, m = moment(k);
     var wake = wakeFor(n), bed = bedFor(n);
     var done = M.done[k] || [], plans = M.plans[k] || ["", "", ""];
+    var wakeAt = absTime(n, wake), noonAt = absTime(n, "12:00"), sixAt = absTime(n, "18:00"), bedAt = absTime(n, bed), routineAt = new Date(bedAt.getTime() - 90 * MIN);
+    if (noonAt < wakeAt) noonAt = new Date(wakeAt.getTime() + 3 * 3600000);
+    var parts = [
+      { id: "ochtend", name: "Ochtend", from: wakeAt, to: noonAt },
+      { id: "middag", name: "Middag", from: noonAt, to: sixAt },
+      { id: "avond", name: "Avond", from: sixAt, to: routineAt },
+      { id: "slapen", name: "Naar bed", from: routineAt, to: bedAt }
+    ];
+    var cur = n < wakeAt ? "ochtend" : n >= bedAt ? "slapen" : (parts.filter(function (p) { return n >= p.from && n < p.to; })[0] || parts[3]).id;
+    var slots = daySlots(n);
+    var x = xp(), L = level(x);
+
     var out = [topline()];
     out.push(h("section", { class: "sunhero" }, [
-      h("span", { class: "label", text: "Mijn dag · " + niceDate(ds) }),
+      h("span", { class: "label", text: niceDate(ds) + " · level " + L.n + " · " + x.toLocaleString("nl-NL") + " punten" }),
       h("div", { class: "wake" }, [
-        h("div", {}, [h("div", { class: "small muted", text: "Wekker" }), h("div", { class: "clock", text: wake })]),
-        h("div", { style: "text-align:right" }, [h("div", { class: "small muted", text: "Licht uit" }), h("div", { class: "clock moon", text: bed })])
+        h("div", {}, [h("div", { class: "small muted", text: "Opstaan" }), h("div", { class: "clock", text: wake })]),
+        h("div", { style: "text-align:right" }, [h("div", { class: "small muted", text: "Uiterlijk slapen" }), h("div", { class: "clock moon", text: bed })])
       ]),
-      h("p", { text: "Protocol boven motivatie. Je hoeft niet na te denken: volg de dag, en bij trek druk je op SOS." })
-    ]));
-    momentCards(n, ds, wake, bed).forEach(function (c) { out.push(c); });
-    var fc = frictionCard(); if (fc) out.push(fc);
-
-    // hour timeline
-    var slots = daySlots(n);
-    out.push(h("div", { class: "card" }, [
-      h("div", { class: "field-row" }, [h("h2", { text: "Uur voor uur" }), h("span", { class: "pill xp", text: slots.filter(function (s) { return state.hourDone[s.key]; }).length + " van " + slots.length + " gewonnen" })]),
-      h("ol", { class: "timeline" }, slots.map(function (s) {
-        var isNow = n >= s.from && n < s.to, isPast = n >= s.to, isDone = !!state.hourDone[s.key];
-        return h("li", { class: [s.kind, isNow ? "now" : "", isPast ? "past" : "", isDone ? "done" : ""].join(" ") }, [
-          h("span", { class: "time", text: fromMin(s.from.getHours() * 60) }),
-          h("div", { class: "t" }, [h("b", { text: s.text }), s.sub && (isNow || s.kind === "risk") ? h("span", { class: "small muted", text: s.sub }) : null]),
-          h("button", { class: "tick", "aria-pressed": String(isDone), "aria-label": "Gedaan: " + s.text, onclick: function () {
-            if (isDone) { delete state.hourDone[s.key]; save(); render(); return; }
-            if (s.from > n) { toast("Dit uur is nog niet begonnen"); return; }
-            state.hourDone[s.key] = true; award("uur-" + s.key, 10, "uur gewonnen"); render();
-          } })
-        ]);
+      h("div", { class: "dayline", role: "list", "aria-label": "Dagdelen" }, parts.map(function (p) {
+        var state_ = n >= p.to ? "past" : p.id === cur ? "now" : "next";
+        return h("a", { href: "#deel-" + p.id, class: state_, role: "listitem", onclick: function (e) { e.preventDefault(); var t = document.getElementById("deel-" + p.id); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); } }, [p.name]);
       })),
-      h("p", { class: "small muted", text: "In de echte app krijg je aan het begin van elk uur een seintje, en een kwartier vóór elk lastig moment." })
+      h("p", { class: "small", text: "Protocol boven motivatie. Volg de dag van boven naar beneden, en bij trek druk je op SOS." })
     ]));
 
-    out.push(h("button", { class: "btn ghost", text: "Check-in doen (+40 punten)", onclick: function () { tab = "checkin"; render(); screen.scrollTop = 0; } }));
-    // morning smoke-free bonus
-    var wakeAt = atTime(ds, wake), noon = atTime(ds, "12:00");
-    if (noon < wakeAt) noon = addDays(noon, 0);
-    var freeSinceWake = lastSmoke() < wakeAt, claimKey = "ochtendvrij-" + k, claimed = !!state.claimed[claimKey];
-    var limit = toMin(wake) >= 600 ? addMin(wake, 150) : "12:00";
-    var limitAt = atTime(ds, limit);
-    var status, btn = null;
-    if (claimed || demo === "later") status = h("span", { class: "pill", text: "Gelukt: +150 punten" });
-    else if (!freeSinceWake && n >= wakeAt) status = h("span", { class: "pill warn", text: "Vandaag niet gelukt" });
-    else if (n < limitAt) status = h("span", { class: "pill sun", text: "Nog " + dur(limitAt - n) });
-    else { status = h("span", { class: "pill", text: "Gehaald!" }); btn = h("button", { class: "btn sun", text: "Claim 150 punten", onclick: function () { if (award(claimKey, 150, "rookvrije ochtend")) { state.ochtendStreak[k] = true; save(); } render(); } }); }
-    out.push(h("div", { class: "card" }, [
-      h("div", { class: "field-row" }, [h("h2", { text: "Rookvrij tot " + limit }), status]),
-      h("p", { class: "small muted", text: "Je rookt vaak in de ochtend. Haal je de eerste uren zonder, dan krijg je een flinke bonus." }),
-      btn
-    ]));
+    function section(p, kids) {
+      var inPart = slots.filter(function (s) { return s.from >= p.from && s.from < p.to; });
+      var won = inPart.filter(function (s) { return state.hourDone[s.key]; }).length;
+      var past = n >= p.to && p.id !== cur;
+      var head = h("div", { class: "parthead" }, [
+        h("h2", { text: p.name }),
+        h("span", { class: "small muted num", text: fromMin(p.from.getHours() * 60 + p.from.getMinutes()) + " tot " + fromMin(p.to.getHours() * 60 + p.to.getMinutes()) }),
+        p.id === cur ? h("span", { class: "pill nowpill", text: "Nu" }) : past ? h("span", { class: "pill", text: won + " van " + inPart.length + " uur" }) : null
+      ]);
+      var body = [slotList(n, inPart)].concat(kids).filter(Boolean);
+      if (past) {
+        var d = h("details", { class: "part past", id: "deel-" + p.id }, [h("summary", {}, [head])].concat(body));
+        return d;
+      }
+      return h("section", { class: "part" + (p.id === cur ? " cur" : ""), id: "deel-" + p.id }, [head].concat(body));
+    }
 
-    // mission list
+    // --- Ochtend
+    var ochtend = [briefingCard(n, ds, wake, bed)];
     if (!editing) {
       var t = wake;
       var items = M.steps.map(function (s, i) {
@@ -980,8 +1035,8 @@ ol.brief li { grid-template-columns: 1fr; }
           } })
         ]);
       });
-      out.push(h("div", { class: "card" }, [
-        h("div", { class: "field-row" }, [h("h2", { text: "Ochtendmissie" }), h("button", { class: "btn ghost small", text: "Aanpassen", onclick: function () { editing = true; render(); } })]),
+      ochtend.push(h("div", { class: "card" }, [
+        h("div", { class: "field-row" }, [h("h3", { text: "Ochtendmissie" }), h("button", { class: "btn ghost small", text: "Aanpassen", onclick: function () { editing = true; render(); } })]),
         h("div", { class: "bar sun" }, [h("i", { style: "width:" + (M.steps.length ? done.length / M.steps.length * 100 : 0) + "%" })]),
         h("p", { class: "small muted", text: done.length + " van " + M.steps.length + " klaar · 20 punten per stap, 100 bonus als alles af is" }),
         h("ul", { class: "mission" }, items)
@@ -994,58 +1049,79 @@ ol.brief li { grid-template-columns: 1fr; }
           h("button", { "aria-label": "Stap verwijderen", text: "×", onclick: function () { M.steps.splice(i, 1); save(); render(); } })
         ]);
       });
-      out.push(h("div", { class: "card" }, [
-        h("div", { class: "field-row" }, [h("h2", { text: "Missie aanpassen" }), h("button", { class: "btn small", text: "Klaar", onclick: function () { editing = false; render(); } })]),
+      ochtend.push(h("div", { class: "card" }, [
+        h("div", { class: "field-row" }, [h("h3", { text: "Missie aanpassen" }), h("button", { class: "btn small", text: "Klaar", onclick: function () { editing = false; render(); } })]),
         h("p", { class: "small muted", text: "Stap en het aantal minuten dat hij duurt." })
       ].concat(rows, [h("button", { class: "btn ghost", text: "Stap toevoegen", onclick: function () { M.steps.push({ t: "Nieuwe stap", m: 5 }); save(); render(); } })])));
     }
-
-    out.push(h("div", { class: "card" }, [
-      h("h2", { text: "3 dingen voor vandaag" }),
+    ochtend.push(h("div", { class: "card" }, [
+      h("h3", { text: "3 dingen voor vandaag" }),
       h("p", { class: "small muted", text: "Iets wat je dichter bij je doelen brengt. Klein mag." })
     ].concat([0, 1, 2].map(function (i) {
-      return h("input", { type: "text", id: "plan" + i, value: plans[i] || "", placeholder: ["Bijvoorbeeld: 1 uur aan mijn plan werken", "Bijvoorbeeld: sporten om 18:00", "Bijvoorbeeld: €20 apart zetten"][i], "aria-label": "Ding " + (i + 1), onchange: function (e) {
+      return h("input", { type: "text", id: "plan" + i, value: plans[i] || "", placeholder: ["Bijvoorbeeld: 1 uur aan mijn speelwijze", "Bijvoorbeeld: Beerschot-evaluatie afwerken", "Bijvoorbeeld: huurbaas antwoorden"][i], "aria-label": "Ding " + (i + 1), onchange: function (e) {
         var p = M.plans[k] = (M.plans[k] || ["", "", ""]).slice(); p[i] = e.target.value; save();
         if (p.filter(function (x) { return x.trim(); }).length === 3) award("plan-" + k, 30, "dag gepland");
       } });
     }))));
+    var freeSinceWake = lastSmoke() < wakeAt, claimKey = "ochtendvrij-" + k, claimed = !!state.claimed[claimKey];
+    var status, btn = null;
+    if (claimed || demo === "later") status = h("span", { class: "pill", text: "Gelukt: +150" });
+    else if (!freeSinceWake && n >= wakeAt) status = h("span", { class: "pill warn", text: "Niet gelukt" });
+    else if (n < noonAt) status = h("span", { class: "pill sun", text: "Nog " + dur(noonAt - n) });
+    else { status = h("span", { class: "pill", text: "Gehaald!" }); btn = h("button", { class: "btn sun", text: "Claim 150 punten", onclick: function () { if (award(claimKey, 150, "rookvrije ochtend")) { state.ochtendStreak[k] = true; save(); } render(); } }); }
+    ochtend.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h3", { text: "Rookvrij tot 12:00" }), status]),
+      h("p", { class: "small muted", text: "Haal je de ochtend zonder, dan krijg je een flinke bonus." }),
+      btn
+    ]));
+    var fc = frictionCard(); if (fc) ochtend.push(fc);
+    out.push(section(parts[0], ochtend));
 
-    // evening
+    // --- Middag
+    out.push(section(parts[1], [ds.getDay() !== 0 ? midCard(k, m, bed) : null]));
+
+    // --- Avond
+    out.push(section(parts[2], [
+      eveCard(n, ds, k, m, bed),
+      h("button", { class: "btn ghost", text: "Check-in doen (+40 punten)", onclick: function () { tab = "checkin"; render(); screen.scrollTop = 0; } })
+    ]));
+
+    // --- Naar bed
     var ed = E.done[k] || [];
-    out.push(h("div", { class: "card" }, [
-      h("div", { class: "field-row" }, [h("h2", { text: "Avondroutine" }), h("span", { class: "pill moon", text: "Licht uit " + bed })]),
-      h("ul", { class: "mission" }, E.steps.map(function (s, i) {
-        var isDone = ed.indexOf(i) > -1;
-        return h("li", { class: isDone ? "done" : "" }, [
-          h("span", { class: "time", text: addMin(bed, s.m) }),
-          h("span", { class: "t", text: s.t }),
-          h("button", { class: "tick moon", "aria-pressed": String(isDone), "aria-label": "Klaar: " + s.t, onclick: function () {
-            var arr = E.done[k] = (E.done[k] || []).slice(), at = arr.indexOf(i);
-            if (at > -1) arr.splice(at, 1); else { arr.push(i); award("avond-" + k + "-" + i, 15, s.t.toLowerCase()); }
-            if (arr.length === E.steps.length) award("avondklaar-" + k, 80, "op tijd naar bed");
-            save(); render();
-          } })
-        ]);
-      }))
+    out.push(section(parts[3], [
+      h("div", { class: "card" }, [
+        h("div", { class: "field-row" }, [h("h3", { text: "Avondroutine" }), h("span", { class: "pill moon", text: "Licht uit " + bed })]),
+        h("ul", { class: "mission" }, E.steps.map(function (s, i) {
+          var isDone = ed.indexOf(i) > -1;
+          return h("li", { class: isDone ? "done" : "" }, [
+            h("span", { class: "time", text: addMin(bed, s.m) }),
+            h("span", { class: "t", text: s.t }),
+            h("button", { class: "tick moon", "aria-pressed": String(isDone), "aria-label": "Klaar: " + s.t, onclick: function () {
+              var arr = E.done[k] = (E.done[k] || []).slice(), at = arr.indexOf(i);
+              if (at > -1) arr.splice(at, 1); else { arr.push(i); award("avond-" + k + "-" + i, 15, s.t.toLowerCase()); }
+              if (arr.length === E.steps.length) award("avondklaar-" + k, 80, "op tijd naar bed");
+              save(); render();
+            } })
+          ]);
+        }))
+      ]),
+      h("div", { class: "card" }, [
+        h("h3", { text: "Slaapritme" }),
+        h("div", { class: "field-row" }, [h("label", { for: "goalBed", text: "Uiterlijk slapen om" }), h("input", { type: "time", id: "goalBed", value: state.sleep.goalBed, onchange: function (e) { if (e.target.value) { state.sleep.goalBed = e.target.value; state.sleep.nowBed = e.target.value; save(); render(); } } })]),
+        h("div", { class: "field-row" }, [h("label", { for: "sleepH", text: "Uren slaap" }), h("input", { type: "number", id: "sleepH", min: "6", max: "10", step: "0.5", value: String(state.sleep.hours), onchange: function (e) { var v = parseFloat(e.target.value); if (v >= 6 && v <= 10) { state.sleep.hours = v; save(); render(); } } })]),
+        h("ul", { class: "list small" }, [
+          "Elke dag dezelfde tijden, ook in het weekend. Dat zet je ritme het snelst goed.",
+          "Na 14:00 geen koffie of energiedrank meer.",
+          "De eerste week zonder weed slaap je slechter. Dat is normaal en gaat over. Ga toch op tijd naar bed."
+        ].map(function (t) { return h("li", {}, [h("span", { class: "dot" }), h("span", { text: t })]); }))
+      ])
     ]));
-
-    // sleep plan
-    var days = [0, 2, 4, 6, 8, 10, 14].map(function (d) { var dt = addDays(start(), d); return [dt, bedFor(dt)]; });
-    out.push(h("div", { class: "card" }, [
-      h("h2", { text: "Slaapschema" }),
-      h("p", { class: "small muted", text: "Je bedtijd schuift elke dag 15 minuten naar voren, tot je doel. Je wekker schuift mee, zodat je steeds " + state.sleep.hours + " uur slaapt. Sta op je wektijd op, ook na een slechte nacht: dat zet je ritme het snelst goed." }),
-      h("div", { class: "field-row" }, [h("label", { for: "nowBed", text: "Nu slaap ik rond" }), h("input", { type: "time", id: "nowBed", value: state.sleep.nowBed, onchange: function (e) { if (e.target.value) { state.sleep.nowBed = e.target.value; save(); render(); } } })]),
-      h("div", { class: "field-row" }, [h("label", { for: "goalBed", text: "Ik wil slapen om" }), h("input", { type: "time", id: "goalBed", value: state.sleep.goalBed, onchange: function (e) { if (e.target.value) { state.sleep.goalBed = e.target.value; save(); render(); } } })]),
-      h("div", { class: "sleepsteps" }, days.map(function (d) { return h("div", {}, [h("span", { class: "small muted", text: d[0].getDate() + " " + MONTHS[d[0].getMonth()] }), h("b", { class: "num", text: d[1] })]); })),
-      h("ul", { class: "list small" }, [
-        "Sta elke dag op dezelfde tijd op, ook in het weekend. Dat zet je klok het snelst goed.",
-        "Pak binnen een uur na het opstaan daglicht. Dat staat al in je ochtendmissie.",
-        "Na 14:00 geen koffie of energiedrank meer.",
-        "Eerste week zonder weed slaap je slechter. Dat is normaal en gaat over. Blijf toch op je tijd naar bed gaan."
-      ].map(function (t) { return h("li", {}, [h("span", { class: "dot" }), h("span", { text: t })]); }))
-    ]));
+    setTimeout(function () {
+      if (dagScrolled !== k + cur) { dagScrolled = k + cur; var el = document.getElementById("deel-" + cur); if (el && cur !== "ochtend") screen.scrollTop = el.offsetTop - 12; }
+    });
     return out;
   }
+  var dagScrolled = "";
 
   // ---------- Doelen ----------
   var STATUS = ["Open", "Bezig", "Klaar"];
