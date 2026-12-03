@@ -365,7 +365,8 @@ ol.brief li { grid-template-columns: 1fr; }
     return {
       planStart: ymd(today0),
       stopDate: STOP_DAY,
-      costPerDay: 0,         // € per dag; 0 = gram x prijs
+      costPerDay: 15,        // € per dag: weed, tabak, blaadjes, aanstekers samen
+      costV: 1,
       ctxDone: {},           // context-switch checklist ticks
       sosAnswers: [],
       gramsPerDay: 1,
@@ -449,6 +450,7 @@ ol.brief li { grid-template-columns: 1fr; }
     if (st.sleepV !== 3) { st.sleep = { nowBed: "00:00", goalBed: "00:00", hours: 7 }; st.sleepV = 3; }
     // Harde startdatum: vrijdag 4 december 2026 is Stopdag 1.
     if (st.stopV !== 1) { st.stopDate = STOP_DAY; st.stopV = 1; }
+    if (st.costV !== 1) { st.costPerDay = 15; st.costV = 1; }
     if (st.trainV !== 1) { st.training = { days: [3, 6], from: "14:00", to: "15:30" }; st.trainV = 1; }
     return st;
   }
