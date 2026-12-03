@@ -314,6 +314,35 @@ ol.brief li { grid-template-columns: 1fr; }
   .soshero.hot { animation: none; }
   .pop { animation: none; opacity: 0; }
 }
+.toolgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tool { display: flex; flex-direction: column; gap: 4px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.tool b { font-family: var(--font-display); font-size: 16px; }
+.backlink { align-self: flex-start; border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px 0; }
+.linkbtn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 0; text-align: left; }
+.ttgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ttgrid button { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 8px 2px; font-size: 12px; }
+.ttgrid button b { font-size: 13px; }
+.ttgrid button[aria-pressed="true"] { background: var(--xp); border-color: var(--xp); color: #fff; }
+select { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.veldchips span { background: var(--xp-soft); color: var(--xp); font-weight: 700; font-size: 13px; padding: 6px 10px; border-radius: 999px; }
+.phase { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; color: #fff; }
+.phase.ph1 { background: #2563eb; } .phase.ph2 { background: #7c3aed; } .phase.ph3 { background: #b45309; }
+.boardwrap { display: flex; flex-direction: column; gap: 8px; }
+.boardwrap .btn { align-self: flex-start; }
+svg.board { width: 100%; height: auto; display: block; border-radius: 12px; background: #3f8434; }
+.quad { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.qb { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); }
+.qb summary { font-weight: 700; cursor: pointer; }
+.qb p { margin: 8px 0 0; font-size: 13px; line-height: 1.5; }
+.qb.b1 { border-left: 4px solid #2563eb; } .qb.b2 { border-left: 4px solid var(--xp); } .qb.b3 { border-left: 4px solid var(--accent); } .qb.b4 { border-left: 4px solid var(--sun); }
+.veldtaal { color: var(--xp); }
+.thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+.thumbs img { width: 72px; height: 96px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+pre.letter { white-space: pre-wrap; font: 14px/1.55 var(--font-body, Inter, system-ui, sans-serif); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0; }
+pre.letter.plain { background: none; border: 0; padding: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+label.btn { cursor: pointer; }
+@media (min-width: 560px) { .quad { grid-template-columns: 1fr 1fr; } }
 </style>
 
 </head>
@@ -656,6 +685,7 @@ ol.brief li { grid-template-columns: 1fr; }
   function h(tag, attrs, kids) {
     var el = document.createElement(tag);
     if (attrs) for (var k in attrs) {
+      if (attrs[k] == null) continue;
       if (k === "class") el.className = attrs[k];
       else if (k === "text") el.textContent = attrs[k];
       else if (k === "html") el.innerHTML = attrs[k];
@@ -1316,6 +1346,16 @@ ol.brief li { grid-template-columns: 1fr; }
       ]);
     })));
 
+    var oS = oefState(), oDone = Object.keys(oS.done).length;
+    out.push(h("div", { class: "toolgrid" }, [
+      h("button", { class: "tool", onclick: function () { tab = "oefenstof"; render(); screen.scrollTop = 0; } }, [
+        h("span", { class: "label", text: "UEFA A" }), h("b", { text: "Oefenstof-generator" }),
+        h("span", { class: "small muted", text: oDone + " van 38 subprincipes uitgewerkt" })]),
+      h("button", { class: "tool", onclick: function () { tab = "brieven"; render(); screen.scrollTop = 0; } }, [
+        h("span", { class: "label", text: "Rust" }), h("b", { text: "Brievenwizard" }),
+        h("span", { class: "small muted", text: "Lastige brief? Zakelijk antwoord" })])
+    ]));
+
     // focus block
     var F = U.focus, running = F && Date.now() < F.end;
     var lenBtns = [25, 50, 120].map(function (m) {
@@ -1382,6 +1422,411 @@ ol.brief li { grid-template-columns: 1fr; }
     out.push(h("div", { class: "card" }, [
       h("h2", { text: "Waarom dit bij stoppen helpt" }),
       h("p", { class: "muted", text: "Weed vult tijd. Je UEFA A vult hem beter. Elke ochtend twee uur focus is precies het moment waarop je anders zou roken, en het brengt je dichter bij werk als trainer." })
+    ]));
+    return out;
+  }
+
+  // ---------- UEFA A oefenstof-generator (38 subprincipes, TT1–TT10) ----------
+  // De oefenstof komt uit Programma 38 van het Tekenbord: per subprincipe positiespel → tussenvorm → wedstrijdvorm.
+  var TEKENBORD_URL = "https://claude.ai/artifact/4eZkYL4Wn3q1yWihkc8v9V";
+  var oef = { data: null, state: "none" };
+  var PHASES = { positiespel: ["1", "Positiespel"], tussenvorm: ["2", "Tussenvorm"], wv: ["3", "Wedstrijdvorm"] };
+  var TT_NAMES = { TT1: "Opbouw", TT2: "Infiltratie", TT3: "Diepte", TT4: "Voorzetten", TT5: "Hoog vastzetten", TT6: "Negatieve pressing", TT7: "Centrum en diepte", TT8: "Box verdedigen", TT9: "Omschakeling B+", TT10: "Omschakeling B-" };
+  function loadOef() {
+    if (oef.state === "loading" || oef.state === "ok") return;
+    oef.state = "loading";
+    fetch("oefenstof.json").then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      oef.data = d.list; oef.state = "ok"; if (tab === "oefenstof") render();
+    }).catch(function () { oef.state = "error"; if (tab === "oefenstof") render(); });
+  }
+  function oefState() { if (!state.oef) state.oef = { done: {}, cur: null }; if (!state.oef.done) state.oef.done = {}; return state.oef; }
+  function nextOpen() {
+    var S = oefState(), L = oef.data || [];
+    for (var i = 0; i < L.length; i++) if (!S.done[L[i].id]) return L[i].id;
+    return L.length ? L[0].id : null;
+  }
+  // tekst met veldtaal (“Drive!”) en ALS/DAN vet, zonder HTML te bouwen
+  function richText(t) {
+    var out = [];
+    String(t || "").split("\n").forEach(function (line, li) {
+      if (li) out.push(h("br"));
+      line.split(/(“[^”]+”|"[^"]+"|\bALS\b|\bDAN\b)/).forEach(function (part, i) {
+        if (!part) return;
+        out.push(i % 2 ? h("b", { class: /^[“"]/.test(part) ? "veldtaal" : "", text: part }) : document.createTextNode(part));
+      });
+    });
+    return out;
+  }
+
+  // mini-tekenbord: dezelfde tekening als het Tekenbord (in meter), met afspelen langs de pijlen
+  var B_TEAMS = { blue: ["#2563eb", "#fff"], red: ["#dc2626", "#fff"], keeper: ["#facc15", "#111"], keeper2: ["#2dd4bf", "#111"], neutral: ["#f97316", "#fff"], grey: ["#64748b", "#fff"] };
+  var B_ARROWS = { pass: ["#ffffff", 3.4], run: ["#fde047", 3.4, 1], dribble: ["#ffffff", 3, 0, 1], shot: ["#ffffff", 2.4], redrun: ["#ff7878", 3.4, 1], redpass: ["#ff7878", 3.4] };
+  var B_ZONES = { geel: "250,204,21", wit: "255,255,255", rood: "239,68,68", blauw: "59,130,246", zwart: "0,0,0", paars: "124,77,214" };
+  var B_CONES = { oranje: "#ff8c00", geel: "#facc15", blauw: "#60a5fa", rood: "#ef4444", wit: "#ffffff" };
+  var B_TEXT = { dark: ["rgba(15,23,42,.82)", "#fff"], accent: ["#34185a", "#fff"], red: ["#7f1d1d", "#fff"], light: ["rgba(255,255,255,.9)", "#111"] };
+  var B_LINES = { offside: ["#ff7878", "10 7"], wit: ["#ffffff", "3 6"], geel: ["#fde047", "10 7"] };
+  var B_LAYER = { zone: 0, line: 1, goal: 2, minigoal: 2, cone: 2, mannequin: 2, flag: 2, coach: 4, player: 4, ball: 5, text: 6 };
+  var SHIRT = [[-0.22,-0.5],[-0.5,-0.36],[-0.68,-0.05],[-0.45,0.07],[-0.36,-0.08],[-0.36,0.5],[0.36,0.5],[0.36,-0.08],[0.45,0.07],[0.68,-0.05],[0.5,-0.36],[0.22,-0.5],[0.1,-0.39],[0,-0.36],[-0.1,-0.39]];
+  function n3(v) { return Math.round(v * 1000) / 1000; }
+  function escX(s) { return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function curvePt(a, t) {
+    if (a.cx == null) return [a.x1 + (a.x2 - a.x1) * t, a.y1 + (a.y2 - a.y1) * t];
+    var m = 1 - t;
+    return [m * m * a.x1 + 2 * m * t * a.cx + t * t * a.x2, m * m * a.y1 + 2 * m * t * a.cy + t * t * a.y2];
+  }
+  function cumLen(pts) { var L = [0]; for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return L; }
+  function trimPts(pts, d1, d2) {
+    var L = cumLen(pts), tot = L[L.length - 1]; if (tot < 1e-6) return pts;
+    d1 = Math.min(d1, tot * .42); d2 = Math.min(d2, tot * .42);
+    function at(d) { for (var i = 1; i < pts.length; i++) if (L[i] >= d) { var f = (d - L[i - 1]) / ((L[i] - L[i - 1]) || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]; } return pts[pts.length - 1]; }
+    var out = [at(d1)]; for (var i = 0; i < pts.length; i++) if (L[i] > d1 && L[i] < tot - d2) out.push(pts[i]); out.push(at(tot - d2));
+    return out;
+  }
+  function partialPts(pts, frac) {
+    if (frac >= 1) return pts;
+    var L = cumLen(pts), lim = L[L.length - 1] * frac, out = [pts[0]];
+    for (var i = 1; i < pts.length; i++) { if (L[i] <= lim) out.push(pts[i]); else { var f = (lim - L[i - 1]) / ((L[i] - L[i - 1]) || 1); out.push([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * f, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * f]); break; } }
+    return out;
+  }
+  function wavyPts(pts, amp, wl) {
+    var L = cumLen(pts), tot = L[L.length - 1], out = [], steps = Math.max(12, Math.ceil(tot / (wl / 8))), j = 1;
+    for (var s = 0; s <= steps; s++) {
+      var d = tot * s / steps; while (j < pts.length - 1 && L[j] < d) j++;
+      var f = (d - L[j - 1]) / ((L[j] - L[j - 1]) || 1);
+      var x = pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * f, y = pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * f;
+      var dx = pts[j][0] - pts[j - 1][0], dy = pts[j][1] - pts[j - 1][1], len = Math.hypot(dx, dy) || 1;
+      var a = d > tot - wl ? 0 : amp * Math.sin(2 * Math.PI * d / wl);
+      out.push([x - dy / len * a, y + dx / len * a]);
+    }
+    return out;
+  }
+  function ptsStr(pts) { return pts.map(function (p) { return n3(p[0]) + "," + n3(p[1]); }).join(" "); }
+  function boardItem(it, p, u) {
+    var x = p[0], y = p[1], s = 36 * u, g = "";
+    switch (it.kind) {
+      case "player": {
+        var t = B_TEAMS[it.team] || B_TEAMS.blue;
+        g += '<polygon points="' + SHIRT.map(function (q) { return n3(x + q[0] * s + 2 * u) + "," + n3(y + q[1] * s + 3 * u); }).join(" ") + '" fill="rgba(0,0,0,.3)"/>';
+        g += '<polygon points="' + SHIRT.map(function (q) { return n3(x + q[0] * s) + "," + n3(y + q[1] * s); }).join(" ") + '" fill="' + t[0] + '" stroke="rgba(15,15,15,.85)" stroke-width="' + n3(1.6 * u) + '"/>';
+        if (it.label) { var lab = String(it.label).slice(0, 3), fs = (lab.length > 2 ? 0.3 : 0.42) * s; g += '<text x="' + n3(x) + '" y="' + n3(y + fs * 0.36) + '" font-size="' + n3(fs) + '" font-weight="700" fill="' + t[1] + '" text-anchor="middle">' + escX(lab) + "</text>"; }
+        break;
+      }
+      case "ball": g += '<circle cx="' + n3(x) + '" cy="' + n3(y) + '" r="' + n3(7 * u) + '" fill="#fff" stroke="#000" stroke-width="' + n3(1.5 * u) + '"/><circle cx="' + n3(x) + '" cy="' + n3(y) + '" r="' + n3(2.5 * u) + '" fill="#000"/>'; break;
+      case "cone": { var c = B_CONES[it.color] || B_CONES.oranje, z = 13 * u; g += '<polygon points="' + n3(x) + "," + n3(y - z * .6) + " " + n3(x - z * .5) + "," + n3(y + z * .4) + " " + n3(x + z * .5) + "," + n3(y + z * .4) + '" fill="' + c + '" stroke="rgba(40,40,40,.8)" stroke-width="' + n3(u) + '"/>'; break; }
+      case "mannequin": g += '<g fill="#1e1e1e"><circle cx="' + n3(x) + '" cy="' + n3(y - 13 * u) + '" r="' + n3(6 * u) + '"/><rect x="' + n3(x - 7 * u) + '" y="' + n3(y - 6 * u) + '" width="' + n3(14 * u) + '" height="' + n3(22 * u) + '"/><rect x="' + n3(x - 12 * u) + '" y="' + n3(y + 16 * u) + '" width="' + n3(24 * u) + '" height="' + n3(4 * u) + '"/></g>'; break;
+      case "coach": g += '<circle cx="' + n3(x) + '" cy="' + n3(y) + '" r="' + n3(16 * u) + '" fill="#111" stroke="#fff" stroke-width="' + n3(2 * u) + '"/><text x="' + n3(x) + '" y="' + n3(y + 4.5 * u) + '" font-size="' + n3(13 * u) + '" font-weight="700" fill="#fff" text-anchor="middle">' + escX(String(it.label || "T1").slice(0, 3)) + "</text>"; break;
+      case "goal": case "minigoal": {
+        var big = it.kind === "goal", wd = big ? Math.max(7.32, 34 * u) : Math.max(2, 24 * u), dp = big ? Math.max(2, 14 * u) : Math.max(0.9, 11 * u);
+        var dir = it.dir || (big ? "right" : "left"), r;
+        if (dir === "right") r = [x, y - wd / 2, dp, wd]; else if (dir === "left") r = [x - dp, y - wd / 2, dp, wd];
+        else if (dir === "up") r = [x - wd / 2, y - dp, wd, dp]; else r = [x - wd / 2, y, wd, dp];
+        g += '<rect x="' + n3(r[0]) + '" y="' + n3(r[1]) + '" width="' + n3(r[2]) + '" height="' + n3(r[3]) + '" fill="rgba(255,255,255,.35)" stroke="#fff" stroke-width="' + n3((big ? 4 : 3) * u) + '"/>';
+        break;
+      }
+      case "zone": {
+        var zc = B_ZONES[it.color] || B_ZONES.geel;
+        g += '<rect x="' + n3(x) + '" y="' + n3(y) + '" width="' + n3(it.w || 10) + '" height="' + n3(it.h || 10) + '" fill="rgba(' + zc + "," + (it.alpha != null ? it.alpha : 0.27) + ')"';
+        if (it.border !== false) g += ' stroke="rgba(255,255,255,.9)" stroke-width="' + n3(2.5 * u) + '"' + (it.dashed ? ' stroke-dasharray="' + n3(10 * u) + " " + n3(7 * u) + '"' : "");
+        g += "/>";
+        if (it.label) g += '<text x="' + n3(x + 6 * u) + '" y="' + n3(y + 18 * u) + '" font-size="' + n3(15 * u) + '" font-weight="700" fill="rgba(255,255,255,.95)">' + escX(it.label) + "</text>";
+        break;
+      }
+      case "line": {
+        var st = B_LINES[it.style] || B_LINES.offside;
+        g += '<line x1="' + n3(x) + '" y1="' + n3(y) + '" x2="' + n3(x + (it.dx || 0)) + '" y2="' + n3(y + (it.dy || 0)) + '" stroke="' + st[0] + '" stroke-width="' + n3(3 * u) + '" stroke-dasharray="' + st[1].split(" ").map(function (v) { return n3(+v * u); }).join(" ") + '"/>';
+        break;
+      }
+      case "text": {
+        var tb = B_TEXT[it.style] || B_TEXT.dark, tfs = (it.size || 15) * u, txt = String(it.text || ""), w = txt.length * tfs * 0.56 + 10 * u, hh = tfs * 1.45;
+        var left = it.align === "l" ? x : it.align === "r" ? x - w : x - w / 2;
+        g += '<rect x="' + n3(left) + '" y="' + n3(y - hh / 2) + '" width="' + n3(w) + '" height="' + n3(hh) + '" rx="' + n3(2 * u) + '" fill="' + tb[0] + '"/><text x="' + n3(left + w / 2) + '" y="' + n3(y + tfs * 0.35) + '" font-size="' + n3(tfs) + '" font-weight="' + (it.bold ? 700 : 500) + '" fill="' + tb[1] + '" text-anchor="middle">' + escX(txt) + "</text>";
+        break;
+      }
+    }
+    return g;
+  }
+  function boardArrow(a, u, frac, mk) {
+    var st = B_ARROWS[a.type] || B_ARROWS.pass, pts = [];
+    for (var i = 0; i <= 48; i++) pts.push(curvePt(a, i / 48));
+    var shot = a.type === "shot";
+    pts = trimPts(pts, (shot ? 14 : 18) * u, (shot ? 4 : 21) * u);
+    if (st[3]) pts = wavyPts(pts, 5 * u, 16 * u);
+    if (frac < 1) pts = partialPts(pts, frac);
+    var w = st[1] * u;
+    var s = '<polyline points="' + ptsStr(pts) + '" fill="none" stroke="' + st[0] + '" stroke-width="' + n3(w) + '" stroke-linecap="round" stroke-linejoin="round"' + (st[2] ? ' stroke-dasharray="' + n3(w * 2.6) + " " + n3(w * 1.7) + '"' : "") + (frac >= 1 ? ' marker-end="url(#' + mk + st[0].slice(1) + ')"' : "") + "/>";
+    if (a.ring && frac >= 1) s += '<circle cx="' + n3(a.x2) + '" cy="' + n3(a.y2) + '" r="' + n3(15 * u) + '" fill="none" stroke="rgba(255,255,255,.92)" stroke-width="' + n3(2.2 * u) + '" stroke-dasharray="' + n3(2 * u) + " " + n3(3 * u) + '"/>';
+    return s;
+  }
+  var boardSeq = 0;
+  // t = null: stilstaand bord met alle pijlen · t in [0,1]: spelers en bal lopen hun pijl af
+  function boardSVG(ex, t, mk) {
+    var v = ex.view, u = Math.max(v.x1 - v.x0, v.y1 - v.y0) / 1150, anim = t != null;
+    var s = '<defs>';
+    ["#ffffff", "#fde047", "#ff7878"].forEach(function (c) { s += '<marker id="' + mk + c.slice(1) + '" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L10,5 L0,10 z" fill="' + c + '"/></marker>'; });
+    s += '</defs><g font-family="Inter, system-ui, sans-serif">';
+    for (var x = Math.floor(v.x0 / 5) * 5; x < v.x1; x += 5) s += '<rect x="' + x + '" y="' + v.y0 + '" width="5.02" height="' + (v.y1 - v.y0) + '" fill="' + ((((Math.floor(x / 5) % 2) + 2) % 2) === 0 ? "#3f8434" : "#4a9140") + '"/>';
+    if (ex.pitch) {
+      var lw = n3(Math.max(0.13, 2 * u));
+      s += '<g fill="none" stroke="rgba(255,255,255,.9)" stroke-width="' + lw + '"><rect x="0" y="0" width="105" height="68"/><line x1="52.5" y1="0" x2="52.5" y2="68"/><circle cx="52.5" cy="34" r="9.15"/><rect x="0" y="13.84" width="16.5" height="40.32"/><rect x="88.5" y="13.84" width="16.5" height="40.32"/><rect x="0" y="24.84" width="5.5" height="18.32"/><rect x="99.5" y="24.84" width="5.5" height="18.32"/></g>';
+    }
+    var carry = {};
+    ex.arrows.forEach(function (a) { (a.carry || []).forEach(function (id) { carry[id] = a; }); });
+    function posOf(id) {
+      var p = ex.pos[id]; if (!p) return null;
+      var a = carry[id]; if (!anim || !a) return p;
+      var c = curvePt(a, t); return [c[0] + (p[0] - a.x1), c[1] + (p[1] - a.y1)];
+    }
+    var items = ex.items.slice().sort(function (p, q) { return (B_LAYER[p.kind] == null ? 3 : B_LAYER[p.kind]) - (B_LAYER[q.kind] == null ? 3 : B_LAYER[q.kind]); });
+    function lay(k) { return B_LAYER[k] == null ? 3 : B_LAYER[k]; }
+    items.forEach(function (it) { if (lay(it.kind) < 4) { var p = posOf(it.id); if (p) s += boardItem(it, p, u); } });
+    ex.arrows.forEach(function (a) { s += boardArrow(a, u, anim ? t : 1, mk); });
+    items.forEach(function (it) { if (lay(it.kind) >= 4) { var p = posOf(it.id); if (p) s += boardItem(it, p, u); } });
+    return s + "</g>";
+  }
+  function boardCard(ex) {
+    var v = ex.view, mk = "ah" + (++boardSeq) + "-";
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", v.x0 + " " + v.y0 + " " + (v.x1 - v.x0) + " " + (v.y1 - v.y0));
+    svg.setAttribute("class", "board");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Tekening: " + ex.title);
+    svg.innerHTML = boardSVG(ex, null, mk);
+    var raf = 0, btn;
+    function play() {
+      cancelAnimationFrame(raf);
+      var t0 = performance.now(), dur = 2600, hold = 450;
+      btn.textContent = "Speelt…";
+      function step(now) {
+        if (!svg.isConnected) return;
+        var el = now - t0;
+        if (el < hold) svg.innerHTML = boardSVG(ex, 0, mk);
+        else if (el < hold + dur) { var k = (el - hold) / dur; svg.innerHTML = boardSVG(ex, k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, mk); }
+        else { svg.innerHTML = boardSVG(ex, null, mk); btn.textContent = "▶ Nog eens"; return; }
+        raf = requestAnimationFrame(step);
+      }
+      raf = requestAnimationFrame(step);
+    }
+    btn = h("button", { class: "btn ghost small", text: "▶ Afspelen", onclick: play });
+    var canMove = ex.arrows.some(function (a) { return a.carry && a.carry.length; });
+    return h("div", { class: "boardwrap" }, [svg, canMove ? btn : null]);
+  }
+  function exerciseCard(sp, ex) {
+    var ph = PHASES[ex.type] || ["", ex.type], N = ex.notes || {}, V = ex.vorm || {};
+    var title = ex.title.replace(/^S\d+-\d+ · [^·]+ · /, "");
+    var fys = [N.fysiek || ""];
+    if (V.duur) fys.push("Duur " + Math.round(V.duur) + " min · RPE " + (V.RPE || "?") + (V.L ? " · veld " + V.L + " × " + V.B + " m" : ""));
+    var blocks = [
+      ["Beschrijving oefenvorm", N.beschrijving, "b1"],
+      ["Doelstelling + coaching", "Doel: " + (sp.doel || "") + "\n" + (N.coaching || ""), "b2"],
+      ["Rol coaching staff", N.staf, "b3"],
+      ["Fysieke parameters", fys.join("\n"), "b4"]
+    ];
+    return h("div", { class: "card excard" }, [
+      h("div", { class: "field-row" }, [h("span", { class: "phase ph" + ph[0], text: ph[0] + " · " + ph[1] }), h("span", { class: "small muted", text: ex.board.toUpperCase() })]),
+      h("h2", { text: title }),
+      boardCard(ex),
+      h("div", { class: "quad" }, blocks.map(function (b, i) {
+        return h("details", { class: "qb " + b[2], open: i < 2 ? "" : null }, [
+          h("summary", { text: b[0] }),
+          h("p", {}, richText(b[1]))
+        ]);
+      }))
+    ]);
+  }
+  function viewOefenstof() {
+    loadOef();
+    var out = [topline(), backLink()];
+    out.push(h("section", { style: "display:flex;flex-direction:column;gap:6px" }, [
+      h("span", { class: "label", text: "UEFA A · TT1 tot TT10" }),
+      h("h1", { text: "Oefenstof-generator" })
+    ]));
+    if (oef.state !== "ok") {
+      out.push(h("div", { class: "card" }, [h("p", { class: "muted", text: oef.state === "error" ? "De oefenstof kon niet laden. Controleer je verbinding en open dit scherm opnieuw." : "Oefenstof laden…" })]));
+      if (oef.state === "error") out.push(h("button", { class: "btn", text: "Opnieuw proberen", onclick: function () { oef.state = "none"; render(); } }));
+      return out;
+    }
+    var S = oefState(), L = oef.data, doneN = L.filter(function (x) { return S.done[x.id]; }).length;
+    if (!S.cur || !L.some(function (x) { return x.id === S.cur; })) S.cur = nextOpen();
+    var sp = L.filter(function (x) { return x.id === S.cur; })[0];
+    var tts = []; L.forEach(function (x) { if (tts.indexOf(x.tt) < 0) tts.push(x.tt); });
+    out.push(h("div", { class: "card" }, [
+      h("div", { class: "field-row" }, [h("h2", { text: "Dekking" }), h("span", { class: "pill xp", text: doneN + " van " + L.length + " subprincipes" })]),
+      h("div", { class: "bar" }, [h("i", { style: "width:" + doneN / L.length * 100 + "%;background:var(--xp)" })]),
+      h("div", { class: "ttgrid", role: "group", "aria-label": "Kies een tactisch thema" }, tts.map(function (tt) {
+        var subs = L.filter(function (x) { return x.tt === tt; }), dn = subs.filter(function (x) { return S.done[x.id]; }).length;
+        return h("button", { "aria-pressed": String(sp.tt === tt), onclick: function () {
+          var open = subs.filter(function (x) { return !S.done[x.id]; })[0] || subs[0]; S.cur = open.id; save(); render();
+        } }, [h("b", { text: tt }), h("span", { text: dn + "/" + subs.length })]);
+      })),
+      h("label", { class: "field", for: "subp" }, [h("span", { class: "label", text: "Subprincipe" }),
+        h("select", { id: "subp", onchange: function (e) { S.cur = e.target.value; save(); render(); } }, L.filter(function (x) { return x.tt === sp.tt; }).map(function (x) {
+          var o = h("option", { value: x.id, text: (S.done[x.id] ? "✓ " : "") + "TT" + x.id + " · " + x.thema }); if (x.id === sp.id) o.selected = true; return o;
+        }))]),
+      h("button", { class: "btn ghost", text: "Kies het volgende open subprincipe", onclick: function () {
+        var i = L.findIndex(function (x) { return x.id === S.cur; });
+        for (var k = 1; k <= L.length; k++) { var c = L[(i + k) % L.length]; if (!S.done[c.id]) { S.cur = c.id; save(); render(); screen.scrollTop = 0; return; } }
+        toast("Alle 38 subprincipes zijn al gedaan");
+      } })
+    ]));
+    out.push(h("div", { class: "card spcard" }, [
+      h("div", { class: "field-row" }, [h("span", { class: "label", text: sp.tt + " · " + (TT_NAMES[sp.tt] || "") + " · " + (sp.moment || "") }), h("span", { class: "pill", text: sp.md || "" })]),
+      h("h2", { text: "TT" + sp.id + " · " + sp.thema }),
+      h("p", { class: "muted", text: sp.doel }),
+      sp.trigger ? h("p", { class: "small" }, [h("b", { text: "Trigger: " }), document.createTextNode(sp.trigger)]) : null,
+      sp.woorden ? h("div", { class: "chips veldchips" }, sp.woorden.split("·").map(function (w) { return h("span", { text: w.trim() }); })) : null,
+      h("p", { class: "small muted", text: "Positiespel → tussenvorm → wedstrijdvorm. Uit " + sp.training + "." })
+    ]));
+    sp.ex.forEach(function (ex) { out.push(exerciseCard(sp, ex)); });
+    out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Belasting en groei" }),
+      h("p", { class: "small" }, [h("b", { text: "MD-belasting: " }), document.createTextNode(sp.belasting || "")]),
+      sp.gps ? h("p", { class: "small" }, [h("b", { text: "GPS: " }), document.createTextNode(sp.gps)]) : null,
+      sp.phv ? h("p", { class: "small" }, [h("b", { text: "PHV (Mirwald): " }), document.createTextNode(sp.phv)]) : null
+    ]));
+    var isDone = !!S.done[sp.id];
+    out.push(h("div", { class: "row2" }, [
+      h("a", { class: "btn ghost", href: TEKENBORD_URL + "#board=" + sp.ex[0].board, target: "_blank", rel: "noopener", text: "Open in Tekenbord" }),
+      h("button", { class: "btn" + (isDone ? " ghost" : ""), text: isDone ? "✓ Gedaan" : "Uitgewerkt (+50)", onclick: function () {
+        if (isDone) { delete S.done[sp.id]; save(); render(); return; }
+        S.done[sp.id] = ymd(new Date()); save(); award("oef-" + sp.id, 50, "TT" + sp.id + " uitgewerkt"); render();
+      } })
+    ]));
+    out.push(h("p", { class: "small muted", text: "In het Tekenbord pas je de tekening aan en exporteer je naar PNG of PowerPoint (16:9, 4 vakken, Trainingsvoorbereiding)." }));
+    return out;
+  }
+  function backLink() {
+    return h("button", { class: "backlink", text: "← Terug naar Doelen", onclick: function () { tab = "doelen"; render(); screen.scrollTop = 0; } });
+  }
+
+  // ---------- Brievenwizard: moeilijke brief → zakelijk, neutraal antwoord ----------
+  var wiz = { text: "", goal: "", facts: "", files: [], busy: false, out: "", err: "", ctl: null, caps: undefined };
+  var LETTER_GOALS = ["Betalingsregeling of uitstel vragen", "Bezwaar maken of iets rechtzetten", "Meer uitleg of bewijsstukken vragen", "Ontvangst bevestigen en afspraak maken", "Iets anders"];
+  async function sampleNs() { try { return window.claude && window.claude.use ? await window.claude.use("sample") : null; } catch (e) { return null; } }
+  function wizCaps() {
+    if (wiz.caps !== undefined) return;
+    wiz.caps = null;
+    sampleNs().then(function (s) {
+      if (!s) { wiz.caps = false; if (tab === "brieven") render(); return; }
+      return s.limits().then(function (l) { wiz.caps = { images: l && l.images ? l.images : null }; }, function () { wiz.caps = { images: null }; }).then(function () { if (tab === "brieven") render(); });
+    });
+  }
+  var ERR_COPY = {
+    not_granted: "Je gaf geen toestemming om Claude te gebruiken. Dat kun je aanpassen in het menu Rechten van deze pagina.",
+    rate_limited: "Even te veel vragen achter elkaar. Probeer het over een paar minuten opnieuw.",
+    prompt_too_large: "De brief is te lang. Laat een deel weg of gebruik minder foto's.",
+    image_rejected: "Deze foto kan niet gelezen worden. Probeer een JPG of PNG.",
+    images_unavailable: "Foto's werken hier niet. Plak de tekst van de brief.",
+    refused: "Claude schreef hier geen antwoord op. Pas de tekst aan en probeer opnieuw."
+  };
+  async function writeLetter() {
+    if (wiz.busy) return;
+    if (!wiz.text.trim() && !wiz.files.length) { toast("Plak de brief of voeg een foto toe"); return; }
+    var s = await sampleNs();
+    if (!s) { wiz.err = "Dit werkt alleen als je Stopit in Claude opent."; render(); return; }
+    wiz.busy = true; wiz.err = ""; wiz.out = ""; wiz.ctl = new AbortController(); render();
+    var name = (state.letterName || "").trim();
+    var prompt = "Je helpt iemand die een moeilijke brief kreeg (bijvoorbeeld van een deurwaarder, incassobureau, instantie of een persoon). " +
+      "Schrijf in het Nederlands. Gebruik precies deze drie kopjes, elk op een eigen regel:\n" +
+      "SAMENVATTING\n(max. 3 korte punten met '- ': wie schrijft, wat ze willen, welk bedrag)\n" +
+      "ACTIE\n(één of twee zinnen: wat moet de ontvanger doen en vóór welke datum, of 'Geen termijn gevonden')\n" +
+      "BRIEF\n(een kort antwoord, klaar om te versturen: neutraal, zakelijk en beleefd, zonder emotie, zonder excuses of schuld te erkennen die niet in de feiten staat. " +
+      "Begin met plaats en datum als [Plaats], [datum], dan een referentie/dossiernummer als dat in de brief staat, aanhef 'Geachte heer/mevrouw,' of de naam van de afzender, " +
+      "eindig met 'Met vriendelijke groet,' en " + (name ? "de naam " + name : "[Naam]") + ". Verzin geen feiten, bedragen of data: wat ontbreekt zet je tussen [vierkante haken].)\n\n" +
+      "Doel van het antwoord: " + (wiz.goal || "zelf bepalen wat het meest redelijk is") + ".\n" +
+      (wiz.facts.trim() ? "Feiten van de ontvanger die erin moeten:\n" + wiz.facts.trim() + "\n" : "") +
+      (wiz.files.length ? "De foto's zijn de pagina's van de ontvangen brief.\n" : "") +
+      (wiz.text.trim() ? "\nTekst van de ontvangen brief:\n<<<\n" + wiz.text.trim() + "\n>>>" : "");
+    var opts = { modelTier: "default", signal: wiz.ctl.signal, cache: false, onText: function (e) { wiz.out = e.text; var el = screen.querySelector('[data-live="letter"]'); if (el) el.textContent = e.text; } };
+    if (wiz.files.length) opts.images = wiz.files;
+    try {
+      var r = await s(prompt, opts);
+      wiz.out = r.text;
+      state.letters = (state.letters || []).concat([{ d: ymd(new Date()), goal: wiz.goal, out: r.text }]).slice(-10); save();
+      award("brief-" + ymd(new Date()), 50, "lastige brief aangepakt");
+    } catch (e) {
+      if (e && e.code === "cancelled") { wiz.out = ""; }
+      else { wiz.err = (e && ERR_COPY[e.code]) || "Er ging iets mis. Probeer het later opnieuw."; if (e && e.text) wiz.out = e.text; }
+    }
+    wiz.busy = false; wiz.ctl = null; render();
+  }
+  function letterPart(txt, head) {
+    var m = String(txt).split(/^\s*(?:\*\*|#+\s*)?(SAMENVATTING|ACTIE|BRIEF)(?:\*\*)?:?\s*$/m), o = {};
+    for (var i = 1; i < m.length; i += 2) o[m[i]] = (m[i + 1] || "").trim();
+    return head ? o[head] || "" : o;
+  }
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast("Gekopieerd"); }, function () { toast("Kopiëren lukte niet, selecteer de tekst zelf"); });
+    else toast("Selecteer de tekst en kopieer hem zelf");
+  }
+  function viewBrieven() {
+    wizCaps();
+    var out = [topline(), backLink()];
+    out.push(h("section", { style: "display:flex;flex-direction:column;gap:6px" }, [
+      h("span", { class: "label", text: "Rust in je hoofd" }),
+      h("h1", { text: "Brievenwizard" })
+    ]));
+    out.push(h("div", { class: "card" }, [
+      h("p", { class: "muted", text: "Een lastige brief is een risicomoment. Je hoeft hem niet alleen op te lossen. Plak de tekst of maak een foto. Je krijgt een korte samenvatting, wat je moet doen, en een neutraal, zakelijk antwoord dat je zelf nakijkt en verstuurt." }),
+      wiz.caps === false ? h("p", { class: "small", style: "color:var(--sos)", text: "Dit werkt alleen als je Stopit in de Claude-app of op claude.ai opent." }) : null
+    ]));
+    var imgs = wiz.caps && wiz.caps.images;
+    var form = [
+      h("label", { class: "field", for: "lettertext" }, [h("span", { class: "label", text: "Tekst van de brief" }),
+        h("textarea", { id: "lettertext", rows: "6", placeholder: "Plak hier de brief, of typ de belangrijkste zinnen over.", oninput: function (e) { wiz.text = e.target.value; } }, [wiz.text])])
+    ];
+    if (imgs) {
+      var fileIn = h("input", { type: "file", id: "letterfoto", accept: imgs.mediaTypes.join(","), multiple: "", class: "visually-hidden", onchange: function (e) {
+        var fs = Array.prototype.slice.call(e.target.files || []).filter(function (f) { return f.size <= imgs.maxInputBytes; });
+        if (fs.length < (e.target.files || []).length) toast("Een foto was te groot en is overgeslagen");
+        wiz.files = wiz.files.concat(fs).slice(0, imgs.maxCount); render();
+      } });
+      form.push(h("div", { class: "field" }, [
+        h("span", { class: "label", text: "Of foto's van de brief (max. " + imgs.maxCount + ")" }),
+        fileIn,
+        h("div", { class: "row2" }, [
+          h("label", { class: "btn ghost", for: "letterfoto", text: wiz.files.length ? "Nog een foto" : "Foto kiezen of maken" }),
+          wiz.files.length ? h("button", { class: "btn ghost", text: "Foto's weghalen", onclick: function () { wiz.files = []; render(); } }) : null
+        ]),
+        wiz.files.length ? h("div", { class: "thumbs" }, wiz.files.map(function (f) { var u = URL.createObjectURL(f); return h("img", { src: u, alt: "Foto van de brief", onload: function () { URL.revokeObjectURL(u); } }); })) : null
+      ]));
+    }
+    form.push(h("div", { class: "field" }, [h("span", { class: "label", text: "Wat wil je bereiken?" }),
+      h("div", { class: "chips" }, LETTER_GOALS.map(function (g) {
+        return h("button", { "aria-pressed": String(wiz.goal === g), onclick: function () { wiz.goal = wiz.goal === g ? "" : g; render(); } }, [g]);
+      }))]));
+    form.push(h("label", { class: "field", for: "letterfacts" }, [h("span", { class: "label", text: "Wat moet erin? (optioneel)" }),
+      h("textarea", { id: "letterfacts", rows: "3", placeholder: "Bijvoorbeeld: ik kan 50 euro per maand betalen vanaf januari. Of: ik heb op 12 november al betaald.", oninput: function (e) { wiz.facts = e.target.value; } }, [wiz.facts])]));
+    form.push(h("label", { class: "field", for: "lettername" }, [h("span", { class: "label", text: "Je naam onder de brief" }),
+      h("input", { type: "text", id: "lettername", value: state.letterName || "", autocomplete: "name", onchange: function (e) { state.letterName = e.target.value.trim(); save(); } })]));
+    form.push(wiz.busy
+      ? h("button", { class: "btn ghost", text: "Stoppen", onclick: function () { if (wiz.ctl) wiz.ctl.abort(); } })
+      : h("button", { class: "btn", disabled: wiz.caps === false ? "" : null, text: "Schrijf mijn antwoord", onclick: writeLetter }));
+    var formCard = h("div", { class: "card" }, form);
+    out.push(formCard);
+    if (wiz.err) out.push(h("div", { class: "card", style: "border-color:var(--sos)" }, [h("p", { text: wiz.err })]));
+    if (wiz.busy) out.push(h("div", { class: "card" }, [h("span", { class: "label", text: "Claude schrijft…" }), h("pre", { class: "letter", "data-live": "letter", text: wiz.out || "Even lezen…" })]));
+    else if (wiz.out) {
+      var P = letterPart(wiz.out), brief = P.BRIEF || wiz.out;
+      if (P.SAMENVATTING) out.push(h("div", { class: "card" }, [h("h2", { text: "Wat staat erin" }), h("pre", { class: "letter plain", text: P.SAMENVATTING })]));
+      if (P.ACTIE) out.push(h("div", { class: "card ctxcard" }, [h("span", { class: "label", text: "Wat moet je doen" }), h("p", { text: P.ACTIE })]));
+      out.push(h("div", { class: "card" }, [
+        h("div", { class: "field-row" }, [h("h2", { text: "Jouw antwoord" }), h("span", { class: "pill", text: "Nakijken" })]),
+        h("p", { class: "small muted", text: "Vul alles tussen [haken] zelf in. Klopt een feit niet, pas het aan. Stuur aangetekend als het om geld of een termijn gaat." }),
+        h("pre", { class: "letter", text: brief }),
+        h("div", { class: "row2" }, [
+          h("button", { class: "btn", text: "Kopieer", onclick: function () { copyText(brief); } }),
+          navigator.share ? h("button", { class: "btn ghost", text: "Delen", onclick: function () { navigator.share({ text: brief }).catch(function () {}); } })
+            : h("button", { class: "btn ghost", text: "Opnieuw", onclick: writeLetter })
+        ])
+      ]));
+    }
+    var hist = (state.letters || []).slice().reverse();
+    if (hist.length && !wiz.out && !wiz.busy) out.push(h("div", { class: "card" }, [
+      h("h2", { text: "Eerdere antwoorden" }),
+      h("ul", { class: "brief" }, hist.slice(0, 5).map(function (x) {
+        return h("li", {}, [h("b", { class: "num", text: parseYmd(x.d).getDate() + " " + MONTHS[parseYmd(x.d).getMonth()] }),
+          h("button", { class: "linkbtn", text: (x.goal || "Antwoord") + " · openen", onclick: function () { wiz.out = x.out; render(); } })]);
+      }))
     ]));
     return out;
   }
@@ -1655,7 +2100,7 @@ ol.brief li { grid-template-columns: 1fr; }
   // ---------- render ----------
   function render() {
     if (tab !== "sos") { stopSos(); clearInterval(protoTick); protoTick = null; proto = null; }
-    var views = { vandaag: viewSpel, dag: viewDag, sos: viewSos, checkin: viewCheckin, doelen: viewDoelen, instellingen: viewMeer };
+    var views = { vandaag: viewSpel, dag: viewDag, sos: viewSos, checkin: viewCheckin, doelen: viewDoelen, instellingen: viewMeer, oefenstof: viewOefenstof, brieven: viewBrieven };
     var scroll = screen.scrollTop;
     screen.replaceChildren.apply(screen, views[tab]());
     screen.scrollTop = scroll;
