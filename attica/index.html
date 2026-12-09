@@ -73,6 +73,8 @@ nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid 
 .lvl button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;padding:4px}
 .lvl button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
 .chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.chk input{width:26px;height:26px;min-height:26px;accent-color:var(--cu)}
+.rit{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 12px;padding:10px 8px;border-top:1px solid var(--line);border-radius:10px}
+.rit:first-of-type{border-top:0}.rit time{font-weight:800;white-space:nowrap}.rit.now{background:var(--cu2)}.rit.now time{color:var(--cu)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--slate);color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -89,6 +91,9 @@ nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid 
     <div class="track" aria-hidden="true"><b class="l">dichtbij</b><b>ver</b><i id="thrMark" style="left:90%"></i></div>
     <div class="mut">Hoe kleiner dit getal wordt, hoe beter het gaat. Gemeten uit je wandeldagboek.</div>
   </div>
+  <h2>Dagritme</h2>
+  <div class="card"><div class="mut" style="margin-bottom:6px">Bewezen aanpak: kort trainen, daarna slapen. Het oranje blok is nu.</div><div id="rit"></div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="rustdag"> Gisteren was een slechte dag → vandaag rustdag</label></div>
   <h2>Vandaag <span class="mut" id="weekLbl"></span></h2>
   <div class="prog"><span id="dayProg" style="width:0"></span></div>
   <div class="card" id="tasks"></div>
@@ -211,7 +216,7 @@ const PLAN=[
 ];
 const cmdOfDay=()=>{const c=CMD.slice().sort((a,b)=>(state.cmd[a.id]||0)-(state.cmd[b.id]||0))[0];const l=state.cmd[c.id]||0;
   return {id:'cmd',t:'Commando: '+c.t+' ('+(LV[Math.min(l,3)]).toLowerCase()+')',m:'3 × 3 min',s:c.s.concat(['Zet haar niveau bij in het tabblad Commando\'s.'])}};
-const todayTasks=()=>[...todayBase(),cmdOfDay()];
+const todayTasks=()=>(state.days[today()]||{}).rustdag?PLAN.filter(p=>['rust','snuf','eis'].includes(p.id)):[...todayBase(),cmdOfDay()];
 const todayBase=()=>{const w=weekNo();const base=PLAN.filter(p=>p.w<=w);
   return w===1?base:base.filter(p=>p.w===w||['mat','rust','snuf','eis','naam'].includes(p.id)).slice(0,6)};
 function renderTasks(){
@@ -264,6 +269,18 @@ function renderCmd(){
 }
 $('#cmds').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const l=+b.dataset.l,id=b.dataset.c;
   state.cmd[id]=(state.cmd[id]||0)===l?l-1:l;saveProf();renderCmd();if(state.cmd[id]===l)toast(l===4?'Tophond! 🏆':'Niveau gehaald!')});
+
+/* ---------- dagritme ---------- */
+const RIT=[['07:00','Plassen, dan ontbijt uit snuffelmat of Kong'],['07:30','Korte wandeling (snuffelen, rustige plek)'],['08:15','Commando-oefening 3–5 min, daarna rustplek met kauwbot'],['08:30','Rust en slapen (bench of plek)'],['12:00','Plassen, snuffelspel 10 min'],['12:30','Mat-oefening 5 min, daarna rust'],['16:00','Wandeling, eventueel "Kijk eens!" 5–10 min op afstand'],['17:00','Rust en slapen'],['18:30','Avondmaal uit Kong of als trainingsbeloning'],['19:30','Commando-oefening 3–5 min, kauwen of likmat'],['20:00','Rustige avond, saai is goed'],['22:00','Laatste plasje, slapen']];
+const RUST=[['07:00','Ontbijt uit snuffelmat'],['07:30','Rustig plasrondje, geen honden'],['08:00','Kauwen, likken en veel slapen'],['12:00','Snuffelspel in huis of tuin'],['16:00','Kort plasrondje op een rustige plek'],['18:30','Avondmaal uit Kong'],['20:00','Rust, geen training'],['22:00','Slapen']];
+function renderRit(){
+  const rd=!!(state.days[today()]||{}).rustdag;$('#rustdag').checked=rd;
+  const L=rd?RUST:RIT;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+  let cur=-1;L.forEach((x,i)=>{if(x[0]<=hm)cur=i});
+  $('#rit').innerHTML=L.map((x,i)=>`<div class="rit${i===cur?' now':''}"><time>${x[0]}</time><span>${esc(x[1])}</span></div>`).join('');
+}
+$('#rustdag').addEventListener('change',e=>{const d=Object.assign({done:[]},state.days[today()],{rustdag:e.target.checked});state.days[today()]=d;put('day_'+today(),d);renderRit();renderTasks()});
+setInterval(renderRit,60000);
 
 /* ---------- drempel ---------- */
 function renderThr(){
@@ -335,6 +352,7 @@ const LES=[
  ['Drinken en verboden eten','<p>Altijd vers water, ongeveer 50–60 ml per kilo per dag. Neem op wandeling water mee.</p><p><b>Giftig voor honden:</b> chocolade, druiven en rozijnen, ui en look, xylitol (in kauwgom en suikervrije snoep), macadamianoten, alcohol, gekookte botten. Heeft ze iets daarvan gegeten? Bel meteen de dierenarts.</p>'],
  ['Hoe lang duurt het?','<p>De eerste verbetering zie je vaak na 2–4 weken. Echte verandering duurt meestal 3–6 maanden. Slechte dagen horen erbij, ook na goede weken. Kijk naar de grafiek, niet naar één wandeling.</p><p>Is ze plots agressief, of gromt ze bij aanraken? Laat dan eerst een dierenarts naar pijn kijken.</p>']
 ];
+LES.unshift(['Wat de wetenschap zegt (snelste weg)','<ol><li><b>Belonen werkt sneller dan straffen.</b> Honden die met beloningen leren, leren even goed of beter en zijn minder gestrest (China, Mills &amp; Cooper 2020; Vieira de Castro e.a. 2020).</li><li><b>Afstand plus iets lekkers</b> (desensitisatie en tegenconditionering) is de best onderbouwde aanpak voor reactiviteit. Dat is "Kijk eens!" en het dagboek.</li><li><b>Kort trainen werkt sneller.</b> Een paar minuten per keer, één tot enkele keren per dag (Meyer &amp; Ladewig 2008; Demant e.a. 2011).</li><li><b>Slapen na het trainen</b> helpt het geleerde te onthouden (Kis e.a. 2017). Na elke training dus naar de rustplek.</li><li><b>Hoofdwerk telt mee.</b> Snuffelen, kauwen en likken verlagen stress (Duranton &amp; Horowitz 2019).</li><li><b>Vermijd tegenslagen.</b> Elke uitbarsting zet haar terug. Na een slechte dag: rustdag.</li></ol><p><b>Realistisch:</b> eerste verbetering na 2–4 weken, duidelijke verandering na 3–6 maanden. Na 2–3 maanden weinig vooruitgang? Bespreek het met de dierenarts.</p>']);
 $('#lessons').innerHTML=LES.map(l=>`<details class="card lesson"><summary>${l[0]}</summary>${l[1]}</details>`).join('');
 
 /* ---------- AI-coach ---------- */
@@ -349,7 +367,7 @@ function context(){
   const s=(state.days[today()]||{}).sleep;
   return `Je bent een warme, geduldige hondentrainer-coach die in eenvoudig Nederlands (Vlaams) praat met een beginnende eigenaar zonder budget voor een trainer. Gebruik alleen beloningsgerichte, wetenschappelijk onderbouwde methodes (geen straf, geen prikband, geen dominantie-theorie). Geef korte, concrete stappen die ze nu kan doen. Hou het kort (max ~150 woorden tenzij om een plan gevraagd), gebruik genummerde stappen. Verwijs naar de dierenarts bij signalen van pijn, plotse agressie of bijten.
 
-Over de hond: ${DOG}, vrouwtje, miniature Australian Shepherd, 11 maanden (puberteit). Gefrustreerde begroeter: wil naar andere honden, trekt naar voren, staart omhoog, blaft. Na een hond gezien te hebben is ze opgefokt en eist ze aandacht van iedereen. Bij bezoek wil ze veel aandacht. Gromt als de eigenaar haar geen aandacht geeft of met iets anders bezig is. Slaapt weinig, altijd actief, blaft als ze alleen is. Auto's en fietsen gaan goed. Mensen meestal ok.
+Volg de bewezen aanpak: belonen, desensitisatie en tegenconditionering, korte sessies van 3–5 min, slapen na training, snuffel- en kauwwerk, rustdag na een slechte dag. Over de hond: ${DOG}, vrouwtje, miniature Australian Shepherd, 11 maanden (puberteit). Gefrustreerde begroeter: wil naar andere honden, trekt naar voren, staart omhoog, blaft. Na een hond gezien te hebben is ze opgefokt en eist ze aandacht van iedereen. Bij bezoek wil ze veel aandacht. Gromt als de eigenaar haar geen aandacht geeft of met iets anders bezig is. Slaapt weinig, altijd actief, blaft als ze alleen is. Auto's en fietsen gaan goed. Mensen meestal ok.
 Help ook met voeding, drinken en gehoorzaamheid. Trainingsweek: ${weekNo()}. Gewicht: ${state.weight?state.weight+' kg':'onbekend'}. Commando-niveaus (0-4: binnen, tuin, wandeling, afleiding): ${CMD.map(c=>c.t+' '+(state.cmd[c.id]||0)).join(', ')}. Maaltijden vandaag: ${((state.days[today()]||{}).meals||[]).join(', ')||'nog niets'}. Slaap vandaag: ${s==null?'onbekend':s+' uur'}.
 Laatste hondmomenten (afstand, reactie 1=rustig 5=uitvallen):
 ${L}`;
@@ -379,7 +397,7 @@ function go(k){if(!TABS.some(t=>t[0]===k))k='vandaag';
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.k)});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
-function renderAll(){renderCmd();renderFood();renderTasks();renderSleep();renderThr();renderLog()}
+function renderAll(){renderRit();renderCmd();renderFood();renderTasks();renderSleep();renderThr();renderLog()}
 $('#hTitle').textContent=DOG+' Coach';
 renderAll();go(location.hash.slice(1));
 initDb();
