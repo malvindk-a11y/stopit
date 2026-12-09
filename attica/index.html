@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attica Coach</title>
+<meta name="claude:search" content="Een telefoon-app om een reactieve jonge herdershond te trainen. Met een dagelijks oefenplan, een SOS-scherm voor lastige momenten op wandeling, een wandeldagboek met grafiek van de vooruitgang, korte lessen voor beginners en een AI-coach om vragen aan te stellen. Donkere leisteen-kop met koperen accenten, grote knoppen voor gebruik buiten.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, rustig, bemoedigend — een coach die naast je staat, geen handboek.
+   IDEA: een trainingsboekje in de jaszak: tabbladen, afvinken, een noodkaart.
+   PICTURE: de "drempel-meter" — Attica's veilige afstand tot honden, groot bovenaan.
+   COLOUR and TYPE: merle-leisteen #26313b als veld, koper #d9772b (haar tan), wit; Figtree.
+   LAYOUT: één kolom voor de telefoon, vaste tabbalk onderin met grote knoppen. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#12171c);--card:light-dark(#fff,#1c242c);--ink:light-dark(#1d252d,#eef1f3);--mut:light-dark(#5d6873,#9aa7b2);--line:light-dark(#e4e0da,#2c3741);--slate:#26313b;--cu:#d9772b;--cu2:light-dark(#fbe9db,#3a2a1e);--ok:#3f8f63;--bad:#c9483b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+header{background:var(--slate);color:#fff;padding:20px max(5vw,16px) 22px}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+header p{margin:4px 0 0;color:#c9d3db;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:16px}
+h2{font-size:22px;margin:22px 0 8px;line-height:1.2}
+h3{font-size:17px;margin:0 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.mut{color:var(--mut);font-size:14px}
+button,select,input,textarea{font:inherit;font-size:16px}
+.btn{min-height:44px;border:0;border-radius:12px;padding:10px 16px;background:var(--cu);color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
+label{display:block;font-weight:600;margin:10px 0 4px;font-size:15px}
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tab{min-height:64px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current=true]{color:var(--cu)}
+.tab.sos{color:#fff;background:var(--bad);border-radius:14px;margin:8px 4px}
+.view{display:none}.view.on{display:block}
+.meter{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.big{font-size:clamp(40px,12vw,56px);font-weight:800;line-height:1}
+.track{position:relative;height:56px;margin:16px 0 6px;border-radius:12px;background:linear-gradient(90deg,var(--bad),#e0a43a 45%,var(--ok));}
+.track i{position:absolute;top:-6px;width:4px;height:68px;background:var(--ink);border-radius:2px;transition:left .6s}
+.track b{position:absolute;right:8px;top:14px;color:#fff;font-size:14px}
+.track b.l{left:8px;right:auto}
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.task:first-of-type{border-top:0}
+.task input{width:28px;min-height:28px;height:28px;flex:none;accent-color:var(--cu);margin-top:2px}
+.task details summary{cursor:pointer;color:var(--cu);font-size:14px;font-weight:600;min-height:32px;padding-top:4px}
+.task ol{margin:6px 0 0;padding-left:20px;font-size:15px}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.prog span{display:block;height:100%;background:var(--cu);transition:width .4s}
+.sosb{display:block;width:100%;text-align:left;margin:10px 0;padding:16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:64px}
+.sosb strong{font-size:18px;display:block}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;padding:12px 0 12px 52px;position:relative;font-size:18px;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:38px;height:38px;border-radius:50%;background:var(--cu);color:#fff;font-weight:800;display:grid;place-items:center}
+.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.seg button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--cu);color:#fff;border-color:var(--cu)}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.entry{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:700;color:#fff}
+.lesson summary{font-weight:700;font-size:17px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.lesson p,.lesson li{font-size:16px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{padding:12px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;font-size:16px}
+.msg.u{align-self:flex-end;background:var(--cu);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:8px 14px;min-height:40px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--slate);color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="hTitle">Attica Coach</h1><p id="hSub">Samen werken aan rust, stap voor stap.</p></header>
+<main>
+
+<section class="view on" id="v-vandaag">
+  <div class="meter">
+    <div class="mut">Attica's veilige afstand tot honden</div>
+    <div class="row" style="justify-content:space-between"><div class="big" id="thr">—</div><div class="mut" id="thrNote" style="max-width:55%;text-align:right"></div></div>
+    <div class="track" aria-hidden="true"><b class="l">dichtbij</b><b>ver</b><i id="thrMark" style="left:90%"></i></div>
+    <div class="mut">Hoe kleiner dit getal wordt, hoe beter het gaat. Gemeten uit je wandeldagboek.</div>
+  </div>
+  <h2>Vandaag <span class="mut" id="weekLbl"></span></h2>
+  <div class="prog"><span id="dayProg" style="width:0"></span></div>
+  <div class="card" id="tasks"></div>
+  <h2>Rust vandaag</h2>
+  <div class="card">
+    <div class="mut">Een jonge herder heeft 16–18 uur rust per dag nodig. Te weinig slaap betekent sneller reageren.</div>
+    <label for="sleep">Uren geslapen of gerust (schatting)</label>
+    <div class="row"><input id="sleep" type="number" min="0" max="24" step="0.5" style="flex:1"><button class="btn" id="saveSleep">Opslaan</button></div>
+    <div class="mut" id="sleepMsg" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<section class="view" id="v-sos">
+  <h2>Wat gebeurt er nu?</h2>
+  <div class="mut">Tik, lees, doe. Blijf zelf rustig ademen.</div>
+  <div id="sosList"></div>
+  <div class="card" id="sosOut" hidden></div>
+</section>
+
+<section class="view" id="v-log">
+  <h2>Hond gezien? Noteer het</h2>
+  <form class="card" id="logForm">
+    <label for="dist">Afstand tot de andere hond (meter)</label>
+    <input id="dist" type="number" min="1" max="300" inputmode="numeric" required placeholder="bijv. 30">
+    <label>Hoe reageerde Attica?</label>
+    <div class="seg" id="seg"></div>
+    <div class="mut" id="segHelp" style="margin-top:6px">1 = rustig, keek naar jou · 5 = blaffen en uitvallen</div>
+    <label for="note">Notitie (optioneel)</label>
+    <input id="note" placeholder="bijv. grote zwarte hond, na 20 min wandelen">
+    <button class="btn" style="width:100%;margin-top:14px" type="submit">Bewaren</button>
+  </form>
+  <h2>Vooruitgang</h2>
+  <div class="card"><div class="mut">Gemiddelde reactie per week (lager is beter)</div><div class="fig"><svg id="chart"></svg></div></div>
+  <h2>Laatste wandelingen</h2>
+  <div class="card" id="entries"></div>
+</section>
+
+<section class="view" id="v-leer">
+  <h2>Leren van nul af aan</h2>
+  <div class="mut">Korte lessen. Lees er één per dag.</div>
+  <div id="lessons"></div>
+</section>
+
+<section class="view" id="v-coach">
+  <h2>Vraag het de coach</h2>
+  <div class="mut" id="coachNote">De coach kent Attica en ziet je laatste wandelingen. Geen vervanging van een dierenarts.</div>
+  <div class="chips" id="chips"></div>
+  <div class="chat card" id="chat"></div>
+  <form class="row" id="askForm"><textarea id="ask" rows="2" placeholder="Typ je vraag…" style="flex:1"></textarea><button class="btn" type="submit">Stuur</button></form>
+</section>
+
+</main>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+<script>
+{
+const DOG='Attica';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)};
+
+/* ---------- opslag: db (alle apparaten) met localStorage als reserve ---------- */
+let state={start:today(),logs:[],days:{}};
+let db=null,uid=null;
+const LS='attica-coach-v1';
+try{const s=JSON.parse(localStorage.getItem(LS));if(s)state=Object.assign(state,s)}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}};
+async function put(key,val){saveLocal();if(db&&uid){try{await db.collection('data/users/'+uid).doc(key).set(val)}catch(e){}}}
+async function initDb(){
+  try{
+    db=await claude.use('db');const user=await claude.use('user');
+    if(!db||!user){db=null;return}
+    uid=await user.id();
+    const snap=await db.collection('data/users/'+uid).get();
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+    const logs=[],days={};let start=null;
+    snap.docs.forEach(d=>{const v=d.data(),id=d.id;
+      if(id==='meta')start=v.start;else if(id.startsWith('log_'))logs.push(v);else if(id.startsWith('day_'))days[id.slice(4)]=v});
+    if(!snap.docs.length){ // eerste keer: lokale data meenemen
+      await put('meta',{start:state.start});
+      for(const l of state.logs)await put('log_'+l.t,l);
+      for(const k in state.days)await put('day_'+k,state.days[k]);
+    }else{state={start:start||state.start,logs:logs.sort((a,b)=>a.t-b.t),days};saveLocal()}
+    renderAll();
+  }catch(e){db=null}
+}
+
+/* ---------- dagplan ---------- */
+const weekNo=()=>Math.max(1,Math.floor((new Date(today())-new Date(state.start))/864e5/7)+1);
+const PLAN=[
+ {w:1,id:'naam',t:'Naam = kijk naar mij',m:'3 × 2 min',s:['Neem 10 kleine snoepjes (kaas, worst).','Zeg één keer rustig "'+DOG+'".','Kijkt ze? Meteen "ja!" en een snoepje.','Begin binnen, dan in de tuin, dan op wandeling.']},
+ {w:1,id:'mat',t:'Ontspannen op de mat',m:'2 × 5 min',s:['Leg haar kleed neer, ga rustig zitten.','Gaat ze erop staan, zitten of liggen? Leg stil een brokje tussen haar poten.','Zucht ze, legt ze haar kop neer? Extra beloning, héél rustig.','Niet praten, niet opwinden. Saai is goed.']},
+ {w:1,id:'rust',t:'Twee rustmomenten (bench of plek)',m:'2 × 1–2 uur',s:['Na een wandeling of spel: naar haar rustplek met een kauwbot of bevroren Kong.','Deur of hekje dicht, kamer rustig, eventueel doek over de bench.','Ze piept? Wacht tot ze even stil is voor je terugkomt.']},
+ {w:1,id:'snuf',t:'Snuffelspel',m:'10 min',s:['Strooi een handje brokjes in het gras of een opgerolde handdoek.','Laat haar zelf zoeken. Snuffelen verlaagt stress.','Doe dit ook als ze onrustig is of gromt om aandacht.']},
+ {w:1,id:'eis',t:'Eisen negeren, rust belonen',m:'hele dag',s:['Gromt, blaft of duwt ze om aandacht? Kijk weg, zeg niets.','Is ze 3 seconden stil? Rustig een brokje naast haar.','Zo leert ze: rust werkt, eisen niet.']},
+ {w:2,id:'hand',t:'Hand target (neus tegen hand)',m:'3 × 2 min',s:['Hou je vlakke hand vlak bij haar neus.','Raakt ze hem aan? "Ja!" en snoepje.','Beweeg je hand verder weg, zodat ze je volgt. Dit gebruik je om haar weg te leiden van honden.']},
+ {w:2,id:'ubocht',t:'U-bocht oefenen',m:'5 × per wandeling',s:['Zonder hond in zicht: zeg vrolijk "Kom!" en draai om.','Loopt ze mee? Feestje en snoepje.','Pas als dit vlot gaat, gebruik je het bij honden.']},
+ {w:2,id:'lat',t:'Kijk eens! (hond op afstand)',m:'1 sessie, 5–10 min',s:['Zoek een plek waar je honden van ver ziet (50 m+).','Ziet ze een hond en blijft ze rustig? "Ja!" en supersnoepje.','Kijkt ze zelf naar de hond en dan naar jou? Jackpot: 3 snoepjes.','Trekt of blaft ze? Te dichtbij. Kalm omdraaien, meer afstand.','Noteer de afstand in het dagboek.']},
+ {w:3,id:'dichter',t:'Afstand voorzichtig verkleinen',m:'1 sessie',s:['Start op de afstand uit je dagboek waar ze 1 of 2 scoorde.','Kom 5 meter dichter, alleen als ze ontspannen blijft.','Na 3 goede herhalingen: stoppen, wegwandelen, snuffelspel.']},
+ {w:3,id:'bezoek',t:'Bezoek-oefening',m:'als er iemand komt',s:['Attica achter een hekje of op haar mat met iets te kauwen.','Bezoek negeert haar tot ze rustig is.','Vier poten op de grond en rustig? Dan pas kort hallo.']},
+ {w:3,id:'alleen',t:'Kort alleen thuis',m:'3 × per dag',s:['Geef een bevroren Kong en ga 1 minuut naar buiten.','Kom terug vóór ze blaft. Rustig binnenkomen, geen feest.','Elke dag iets langer: 2, 3, 5 minuten.']}
+];
+const todayTasks=()=>{const w=weekNo();const base=PLAN.filter(p=>p.w<=w);
+  return w===1?base:base.filter(p=>p.w===w||['mat','rust','snuf','eis','naam'].includes(p.id)).slice(0,6)};
+function renderTasks(){
+  const d=state.days[today()]||{};const done=d.done||[];const list=todayTasks();
+  $('#weekLbl').textContent='· week '+weekNo();
+  $('#tasks').innerHTML=list.map(p=>`<div class="task"><input type="checkbox" id="t-${p.id}" data-id="${p.id}" ${done.includes(p.id)?'checked':''}>
+   <div style="flex:1"><label for="t-${p.id}" style="margin:0">${esc(p.t)} <span class="mut">· ${esc(p.m)}</span></label>
+   <details><summary>Hoe doe ik dit?</summary><ol>${p.s.map(x=>'<li>'+esc(x)+'</li>').join('')}</ol></details></div></div>`).join('');
+  $('#dayProg').style.width=(list.length?Math.round(list.filter(p=>done.includes(p.id)).length/list.length*100):0)+'%';
+}
+$('#tasks').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;
+  const d=Object.assign({done:[]},state.days[today()]);d.done=d.done.filter(x=>x!==id);if(e.target.checked)d.done.push(id);
+  state.days[today()]=d;put('day_'+today(),d);renderTasks();if(e.target.checked)toast('Goed bezig!')});
+$('#saveSleep').addEventListener('click',()=>{const v=parseFloat($('#sleep').value);if(isNaN(v))return;
+  const d=Object.assign({done:[]},state.days[today()],{sleep:v});state.days[today()]=d;put('day_'+today(),d);renderSleep();toast('Opgeslagen')});
+function renderSleep(){const s=(state.days[today()]||{}).sleep;if(s!=null)$('#sleep').value=s;
+  $('#sleepMsg').textContent=s==null?'':s>=16?'Top. Een uitgeruste hond kan beter leren.':s>=12?'Bijna. Probeer nog een extra rustmoment in de bench.':'Te weinig. Plan vandaag extra rust en sla de moeilijke oefeningen over.'}
+
+/* ---------- drempel ---------- */
+function renderThr(){
+  const good=state.logs.slice(-15).filter(l=>l.r<=2).map(l=>l.d);
+  if(!good.length){$('#thr').textContent='?';$('#thrNote').textContent='Noteer een paar wandelingen om dit te meten.';$('#thrMark').style.left='90%';return}
+  const v=Math.min(...good);$('#thr').textContent=v+' m';
+  $('#thrNote').textContent='Kortste afstand waarop ze recent rustig bleef. Train hierboven.';
+  $('#thrMark').style.left=Math.max(4,Math.min(96,v/80*100))+'%';
+}
+
+/* ---------- SOS ---------- */
+const SOS=[
+ {t:'Ze trekt en blaft naar een hond',s:['Niet roepen, niet rukken. Je stem rustig.','Draai om en loop weg: "Kom!" en vrolijk de andere kant op.','Gebruik je hand target of hou een snoepje bij haar neus om haar mee te lokken.','Op afstand: strooi snoepjes op de grond om te snuffelen.','Daarna: 5 minuten rustig wandelen, geen nieuwe uitdagingen.'],n:'Dit is geen mislukking. Het betekent: je was te dichtbij. Volgende keer meer afstand.'},
+ {t:'Er komt plots een hond op ons af',s:['Ga tussen Attica en de hond staan.','Steek een hand op naar de eigenaar: "Mijn hond is in training, sorry!"','Verstop je achter een auto, heg of ga een zijstraat in.','Strooi een handje snoepjes achter je voor Attica.'],n:'Je mag altijd "nee" zeggen tegen een begroeting.'},
+ {t:'Ze gromt om aandacht',s:['Niet kijken, niet praten, niet aanraken.','Geef haar iets te doen: snoepjes in het gras om te zoeken.','Is ze 3 seconden stil? Rustig een brokje naast haar leggen.','Thuis: een kauwbot of likmat.'],n:'Aandacht geven op grommen leert haar dat grommen werkt.'},
+ {t:'Ze is overdreven druk of opgefokt',s:['Stop met spelen of wandelen in drukke plekken.','Ga naar een rustige plek en laat haar snuffelen.','Thuis: rustplek met iets om op te kauwen of te likken.','Vandaag geen nieuwe oefeningen meer.'],n:'Vaak is ze dan oververmoeid. Rust is het medicijn.'},
+ {t:'Er komt bezoek binnen',s:['Attica eerst achter een hekje of aan de lijn.','Vraag bezoek: niet aankijken, niet praten, niet aaien.','Gooi snoepjes op haar mat.','Vier poten op de grond en rustig? Dan kort hallo.'],n:'Opspringen en aandacht vragen niet belonen, ook niet met "nee".'}
+];
+$('#sosList').innerHTML=SOS.map((x,i)=>`<button class="sosb" data-i="${i}"><strong>${esc(x.t)}</strong></button>`).join('');
+$('#sosList').addEventListener('click',e=>{const b=e.target.closest('.sosb');if(!b)return;const x=SOS[b.dataset.i];
+  const o=$('#sosOut');o.hidden=false;o.innerHTML=`<h3>${esc(x.t)}</h3><ol class="steps">${x.s.map(s=>'<li>'+esc(s)+'</li>').join('')}</ol><p class="mut">${esc(x.n)}</p><button class="btn alt" id="toLog">Noteer in dagboek</button>`;
+  o.scrollIntoView({behavior:'smooth'});$('#toLog').onclick=()=>go('log')});
+
+/* ---------- logboek ---------- */
+let react=0;
+const RL=['','Rustig','Even kijken','Gespannen','Trekken','Blaffen/uitvallen'];
+const RC=['','#3f8f63','#7aa64a','#e0a43a','#e0763a','#c9483b'];
+$('#seg').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" aria-pressed="false" aria-label="${n}: ${RL[n]}">${n}</button>`).join('');
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;react=+b.dataset.n;
+  $('#seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#segHelp').textContent=react+' = '+RL[react]});
+$('#logForm').addEventListener('submit',e=>{e.preventDefault();const d=+$('#dist').value;if(!d||!react){toast('Vul afstand en reactie in');return}
+  const l={t:Date.now(),day:today(),d,r:react,n:$('#note').value.trim().slice(0,200)};state.logs.push(l);put('log_'+l.t,l);
+  $('#logForm').reset();react=0;$('#seg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed','false'));
+  renderLog();renderThr();toast(l.r<=2?'Super! Dit is vooruitgang.':'Genoteerd. Volgende keer meer afstand.')});
+function renderLog(){
+  const L=state.logs.slice(-12).reverse();
+  $('#entries').innerHTML=L.length?L.map(l=>`<div class="entry"><div><strong>${esc(l.d)} m</strong> <span class="mut">${esc(l.day)}</span>${l.n?'<div class="mut">'+esc(l.n)+'</div>':''}</div><span class="pill" style="background:${RC[l.r]}">${l.r} · ${esc(RL[l.r])}</span></div>`).join(''):'<div class="mut">Nog geen wandelingen. Zie je een hond, noteer dan hier de afstand en hoe ze reageerde.</div>';
+  draw();
+}
+const svg=$('#chart');
+function draw(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const wk={};state.logs.forEach(l=>{const k=Math.max(1,Math.floor((new Date(l.day)-new Date(state.start))/864e5/7)+1);(wk[k]=wk[k]||[]).push(l.r)});
+  const ks=Object.keys(wk).map(Number).sort((a,b)=>a-b);
+  if(!ks.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Nog geen gegevens</text>`;return}
+  const p={l:30,r:12,t:12,b:28},iw=W-p.l-p.r,ih=H-p.t-p.b;
+  const x=i=>p.l+(ks.length===1?iw/2:i/(ks.length-1)*iw),y=v=>p.t+(5-v)/4*ih;
+  const pts=ks.map((k,i)=>[x(i),y(wk[k].reduce((a,b)=>a+b,0)/wk[k].length)]);
+  let g=[1,3,5].map(v=>`<line x1="${p.l}" x2="${W-p.r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${p.l-8}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v}</text>`).join('');
+  const step=Math.ceil(ks.length/(W<520?4:8));
+  g+=ks.map((k,i)=>i%step?'':`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">wk ${k}</text>`).join('');
+  g+=`<polyline points="${pts.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#d9772b" stroke-width="3" stroke-linejoin="round"/>`;
+  g+=pts.map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="5" fill="#d9772b"/>`).join('');
+  svg.innerHTML=g;
+}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+/* ---------- lessen ---------- */
+const LES=[
+ ['Waarom reageert Attica?','<p>Attica is een <b>gefrustreerde begroeter</b>: ze wíl naar andere honden, en omdat de lijn haar tegenhoudt, ontploft ze. Staart omhoog en naar voren trekken passen daarbij.</p><p>Ze is niet stout of koppig. Haar emmer met spanning loopt over. Jouw taak: de emmer leeg houden en haar leren dat jij de weg naar leuke dingen bent.</p>'],
+ ['De stress-emmer','<p>Elke prikkel (een hond, bezoek, lawaai, te weinig slaap) giet water in haar emmer. Loopt hij over, dan reageert ze.</p><p>Na één hond is de emmer al half vol. Daarom gedraagt ze zich daarna ook anders tegen mensen. Het kan uren tot een dag duren voor hij leeg is.</p><ul><li>Leegmaken: slapen, snuffelen, kauwen, likken.</li><li>Na een slechte dag: een rustdag zonder uitdagingen.</li></ul>'],
+ ['Lichaamstaal lezen','<ul><li><b>Ontspannen:</b> zachte ogen, losse staart, mond open.</li><li><b>Aandacht:</b> oren naar voren, staart hoger, lichaam stil.</li><li><b>Bijna te veel:</b> staren, gesloten mond, lichaam naar voren, staart hoog en stijf.</li><li><b>Te veel:</b> trekken, blaffen, uitvallen.</li></ul><p>Grijp in bij "aandacht". Bij "te veel" kan ze niet meer leren: dan gewoon weggaan.</p>'],
+ ['De drempel en afstand','<p>De drempel is de afstand waarop ze de hond ziet maar nog kan nadenken (snoepje aanneemt, naar jou kijkt). <b>Train altijd verder weg dan die drempel.</b></p><p>Neemt ze geen snoepje meer aan? Dan is ze te dicht. Dat is je beste meetinstrument.</p>'],
+ ['Belonen: wanneer en wat','<p>Beloon binnen 1 seconde. Een "ja!" geeft het juiste moment aan, dan volgt het snoepje.</p><p>Gebruik iets supers bij honden (kaas, kip, worst). Brokjes zijn te saai als er een hond is. Beloon <b>rust</b> veel vaker dan je denkt.</p>'],
+ ['Waarom geen straf','<p>Rukken aan de lijn of boos roepen maakt een hond niet rustiger. Het voegt spanning toe: "andere hond = baasje boos". Het blaffen kan dan stoppen, maar de spanning blijft en komt later harder terug.</p>'],
+ ['Rust is ook training','<p>Een herder zonder uit-knop is vaak oververmoeid, niet te weinig beweegd. Meer rennen maakt een fittere, maar niet rustigere hond.</p><ul><li>16–18 uur rust per dag.</li><li>Vaste rustmomenten in een bench of op een plek.</li><li>Minder balgooien, meer snuffelen.</li></ul>'],
+ ['Hoe lang duurt het?','<p>De eerste verbetering zie je vaak na 2–4 weken. Echte verandering duurt meestal 3–6 maanden. Slechte dagen horen erbij, ook na goede weken. Kijk naar de grafiek, niet naar één wandeling.</p><p>Is ze plots agressief, of gromt ze bij aanraken? Laat dan eerst een dierenarts naar pijn kijken.</p>']
+];
+$('#lessons').innerHTML=LES.map(l=>`<details class="card lesson"><summary>${l[0]}</summary>${l[1]}</details>`).join('');
+
+/* ---------- AI-coach ---------- */
+let sample=null;const hist=[];
+const CHIPS=['Ze gromt nu om aandacht, wat doe ik?','Hoe kan ik haar beter leren slapen?','Wat als iemand zijn hond naar ons laat komen?','Welke snoepjes werken het best?','Maak een plan voor deze week'];
+$('#chips').innerHTML=CHIPS.map(c=>`<button type="button">${esc(c)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)askQ(b.textContent)});
+function addMsg(cls,text){const m=document.createElement('div');m.className='msg '+cls;m.textContent=text;$('#chat').appendChild(m);m.scrollIntoView({block:'end',behavior:'smooth'});return m}
+addMsg('a','Hoi! Ik ben de coach van '+DOG+'. Vertel wat er gebeurt of stel een vraag. Ik leg het stap voor stap uit, zonder vakjargon.');
+function context(){
+  const L=state.logs.slice(-10).map(l=>`${l.day}: ${l.d} m, reactie ${l.r}/5${l.n?' ('+l.n+')':''}`).join('\n')||'nog geen';
+  const s=(state.days[today()]||{}).sleep;
+  return `Je bent een warme, geduldige hondentrainer-coach die in eenvoudig Nederlands (Vlaams) praat met een beginnende eigenaar zonder budget voor een trainer. Gebruik alleen beloningsgerichte, wetenschappelijk onderbouwde methodes (geen straf, geen prikband, geen dominantie-theorie). Geef korte, concrete stappen die ze nu kan doen. Hou het kort (max ~150 woorden tenzij om een plan gevraagd), gebruik genummerde stappen. Verwijs naar de dierenarts bij signalen van pijn, plotse agressie of bijten.
+
+Over de hond: ${DOG}, vrouwtje, miniature Australian Shepherd, 11 maanden (puberteit). Gefrustreerde begroeter: wil naar andere honden, trekt naar voren, staart omhoog, blaft. Na een hond gezien te hebben is ze opgefokt en eist ze aandacht van iedereen. Bij bezoek wil ze veel aandacht. Gromt als de eigenaar haar geen aandacht geeft of met iets anders bezig is. Slaapt weinig, altijd actief, blaft als ze alleen is. Auto's en fietsen gaan goed. Mensen meestal ok.
+Trainingsweek: ${weekNo()}. Slaap vandaag: ${s==null?'onbekend':s+' uur'}.
+Laatste hondmomenten (afstand, reactie 1=rustig 5=uitvallen):
+${L}`;
+}
+async function askQ(q){
+  q=q.trim();if(!q)return;
+  if(!sample){addMsg('a','De coach is nu niet beschikbaar. Open de app via claude.ai terwijl je bent ingelogd, of kijk intussen bij SOS en Leren.');return}
+  addMsg('u',q);hist.push({role:'user',content:q});
+  const m=addMsg('a','Even denken…');$('#ask').value='';
+  try{
+    const msgs=[{role:'user',content:context()+'\n\nZeg kort hallo als je klaar bent.'},{role:'assistant',content:'Hallo! Ik ben er.'},...hist.slice(-10)];
+    const r=await sample(msgs,{cache:false,onText:({text})=>{m.textContent=text}});
+    m.textContent=r.text;hist.push({role:'assistant',content:r.text});
+  }catch(e){hist.pop();m.textContent=e&&e.code==='rate_limited'?'Even te veel vragen. Probeer het over een minuutje opnieuw.':e&&e.code==='not_granted'?'De coach heeft geen toestemming gekregen. Je kunt dit later opnieuw toestaan.':'Er ging iets mis. Probeer het nog eens.'}
+}
+$('#askForm').addEventListener('submit',e=>{e.preventDefault();askQ($('#ask').value)});
+$('#ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askQ($('#ask').value)}});
+
+/* ---------- navigatie ---------- */
+const I={vandaag:'<path d="M4 7h16M4 12h16M4 17h10"/>',sos:'<path d="M12 4v9M12 18v1"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',leer:'<path d="M3 6l9-3 9 3-9 3zM7 8v6c3 2 7 2 10 0V8"/>',coach:'<path d="M4 5h16v11H9l-5 4z"/>'};
+const TABS=[['vandaag','Vandaag'],['log','Dagboek'],['sos','SOS'],['leer','Leren'],['coach','Coach']];
+$('#nav').innerHTML=TABS.map(([k,n])=>`<button class="tab${k==='sos'?' sos':''}" data-k="${k}"><svg viewBox="0 0 24 24">${I[k]}</svg>${n}</button>`).join('');
+function go(k){if(!TABS.some(t=>t[0]===k))k='vandaag';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+k));
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-current',t.dataset.k===k));
+  if(location.hash!=='#'+k)history.replaceState(null,'','#'+k);window.scrollTo(0,0);if(k==='log')draw()}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.k)});
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+function renderAll(){renderTasks();renderSleep();renderThr();renderLog()}
+$('#hTitle').textContent=DOG+' Coach';
+renderAll();go(location.hash.slice(1));
+initDb();
+(window.claude?claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(!s)$('#coachNote').textContent='De coach werkt alleen als je de app opent via claude.ai.'}).catch(()=>{});
+}
+</script>
+</body>
+</html>
