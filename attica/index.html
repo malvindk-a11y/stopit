@@ -31,8 +31,8 @@ button,select,input,textarea{font:inherit;font-size:16px}
 .btn:focus-visible,.tab:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);color:var(--ink)}
 label{display:block;font-weight:600;margin:10px 0 4px;font-size:15px}
-nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
-.tab{min-height:64px;border:0;background:none;color:var(--mut);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tab{min-height:64px;border:0;background:none;color:var(--mut);font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 .tab svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tab[aria-current=true]{color:var(--cu)}
 .tab.sos{color:#fff;background:var(--bad);border-radius:14px;margin:8px 4px}
@@ -69,6 +69,10 @@ nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid 
 .msg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
 .chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:8px 14px;min-height:40px;font-size:14px}
+.lvl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.lvl button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;padding:4px}
+.lvl button.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.chk input{width:26px;height:26px;min-height:26px;accent-color:var(--cu)}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--slate);color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -88,6 +92,16 @@ nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid 
   <h2>Vandaag <span class="mut" id="weekLbl"></span></h2>
   <div class="prog"><span id="dayProg" style="width:0"></span></div>
   <div class="card" id="tasks"></div>
+  <h2>Eten &amp; drinken</h2>
+  <div class="card">
+    <label for="weight" style="margin-top:0">Gewicht van Attica (kg)</label>
+    <div class="row"><input id="weight" type="number" min="3" max="40" step="0.1" style="flex:1" placeholder="bijv. 12"><button class="btn alt" id="saveW">Bewaar</button></div>
+    <div class="mut" id="foodAdv" style="margin:8px 0"></div>
+    <label class="chk"><input type="checkbox" data-m="ochtend"> Ochtendmaal (uit snuffelmat of Kong)</label>
+    <label class="chk"><input type="checkbox" data-m="avond"> Avondmaal (uit snuffelmat of Kong)</label>
+    <label class="chk"><input type="checkbox" data-m="water"> Water ververst (ochtend en avond)</label>
+    <div class="mut">Tip: gebruik een deel van haar brokken als trainingssnoepjes. Zo komt ze niet aan.</div>
+  </div>
   <h2>Rust vandaag</h2>
   <div class="card">
     <div class="mut">Een jonge herder heeft 16–18 uur rust per dag nodig. Te weinig slaap betekent sneller reageren.</div>
@@ -122,6 +136,13 @@ nav{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid 
   <div class="card" id="entries"></div>
 </section>
 
+<section class="view" id="v-cmd">
+  <h2>Naar een gehoorzame tophond</h2>
+  <div class="mut">Oefen elk commando eerst binnen, dan in de tuin, dan op wandeling, en pas als laatste met afleiding. Tik het niveau aan dat ze 8 van de 10 keer goed doet.</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><strong>Totaal</strong><span class="mut" id="cmdTot"></span></div><div class="prog" style="margin-top:8px"><span id="cmdProg" style="width:0"></span></div></div>
+  <div id="cmds"></div>
+</section>
+
 <section class="view" id="v-leer">
   <h2>Leren van nul af aan</h2>
   <div class="mut">Korte lessen. Lees er één per dag.</div>
@@ -148,7 +169,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)};
 
 /* ---------- opslag: db (alle apparaten) met localStorage als reserve ---------- */
-let state={start:today(),logs:[],days:{}};
+let state={start:today(),logs:[],days:{},weight:null,cmd:{}};
 let db=null,uid=null;
 const LS='attica-coach-v1';
 try{const s=JSON.parse(localStorage.getItem(LS));if(s)state=Object.assign(state,s)}catch(e){}
@@ -161,14 +182,14 @@ async function initDb(){
     uid=await user.id();
     const snap=await db.collection('data/users/'+uid).get();
     if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
-    const logs=[],days={};let start=null;
+    const logs=[],days={};let start=null,prof={};
     snap.docs.forEach(d=>{const v=d.data(),id=d.id;
-      if(id==='meta')start=v.start;else if(id.startsWith('log_'))logs.push(v);else if(id.startsWith('day_'))days[id.slice(4)]=v});
+      if(id==='meta')start=v.start;else if(id==='profile')prof=v;else if(id.startsWith('log_'))logs.push(v);else if(id.startsWith('day_'))days[id.slice(4)]=v});
     if(!snap.docs.length){ // eerste keer: lokale data meenemen
-      await put('meta',{start:state.start});
+      await put('meta',{start:state.start});await put('profile',{weight:state.weight,cmd:state.cmd});
       for(const l of state.logs)await put('log_'+l.t,l);
       for(const k in state.days)await put('day_'+k,state.days[k]);
-    }else{state={start:start||state.start,logs:logs.sort((a,b)=>a.t-b.t),days};saveLocal()}
+    }else{state={start:start||state.start,logs:logs.sort((a,b)=>a.t-b.t),days,weight:prof.weight??null,cmd:prof.cmd||{}};saveLocal()}
     renderAll();
   }catch(e){db=null}
 }
@@ -188,7 +209,10 @@ const PLAN=[
  {w:3,id:'bezoek',t:'Bezoek-oefening',m:'als er iemand komt',s:['Attica achter een hekje of op haar mat met iets te kauwen.','Bezoek negeert haar tot ze rustig is.','Vier poten op de grond en rustig? Dan pas kort hallo.']},
  {w:3,id:'alleen',t:'Kort alleen thuis',m:'3 × per dag',s:['Geef een bevroren Kong en ga 1 minuut naar buiten.','Kom terug vóór ze blaft. Rustig binnenkomen, geen feest.','Elke dag iets langer: 2, 3, 5 minuten.']}
 ];
-const todayTasks=()=>{const w=weekNo();const base=PLAN.filter(p=>p.w<=w);
+const cmdOfDay=()=>{const c=CMD.slice().sort((a,b)=>(state.cmd[a.id]||0)-(state.cmd[b.id]||0))[0];const l=state.cmd[c.id]||0;
+  return {id:'cmd',t:'Commando: '+c.t+' ('+(LV[Math.min(l,3)]).toLowerCase()+')',m:'3 × 3 min',s:c.s.concat(['Zet haar niveau bij in het tabblad Commando\'s.'])}};
+const todayTasks=()=>[...todayBase(),cmdOfDay()];
+const todayBase=()=>{const w=weekNo();const base=PLAN.filter(p=>p.w<=w);
   return w===1?base:base.filter(p=>p.w===w||['mat','rust','snuf','eis','naam'].includes(p.id)).slice(0,6)};
 function renderTasks(){
   const d=state.days[today()]||{};const done=d.done||[];const list=todayTasks();
@@ -205,6 +229,41 @@ $('#saveSleep').addEventListener('click',()=>{const v=parseFloat($('#sleep').val
   const d=Object.assign({done:[]},state.days[today()],{sleep:v});state.days[today()]=d;put('day_'+today(),d);renderSleep();toast('Opgeslagen')});
 function renderSleep(){const s=(state.days[today()]||{}).sleep;if(s!=null)$('#sleep').value=s;
   $('#sleepMsg').textContent=s==null?'':s>=16?'Top. Een uitgeruste hond kan beter leren.':s>=12?'Bijna. Probeer nog een extra rustmoment in de bench.':'Te weinig. Plan vandaag extra rust en sla de moeilijke oefeningen over.'}
+
+/* ---------- eten & drinken ---------- */
+const saveProf=()=>put('profile',{weight:state.weight,cmd:state.cmd});
+function renderFood(){
+  const w=state.weight;if(w!=null)$('#weight').value=w;
+  $('#foodAdv').textContent=w?`Water: ongeveer ${Math.round(w*55/50)*50} ml per dag, altijd vers beschikbaar (meer na sporten of bij warmte). Eten: 2 maaltijden per dag. Neem de hoeveelheid op de verpakking voor ${w} kg en een jonge hond, en trek de trainingssnoepjes daarvan af.`:'Vul haar gewicht in voor advies over hoeveel ze moet eten en drinken.';
+  const d=state.days[today()]||{};const m=d.meals||[];
+  document.querySelectorAll('[data-m]').forEach(c=>c.checked=m.includes(c.dataset.m));
+}
+$('#saveW').addEventListener('click',()=>{const v=parseFloat($('#weight').value);if(!(v>0))return;state.weight=v;saveProf();renderFood();toast('Opgeslagen')});
+document.querySelectorAll('[data-m]').forEach(c=>c.addEventListener('change',()=>{
+  const d=Object.assign({done:[]},state.days[today()]);let m=(d.meals||[]).filter(x=>x!==c.dataset.m);if(c.checked)m.push(c.dataset.m);d.meals=m;
+  state.days[today()]=d;put('day_'+today(),d)}));
+
+/* ---------- commando's ---------- */
+const LV=['Binnen','Tuin','Wandeling','Afleiding'];
+const CMD=[
+ {id:'zit',t:'Zit',s:['Hou een snoepje voor haar neus en beweeg het langzaam omhoog en naar achter.','Gaat haar kont naar de grond? "Ja!" en snoepje.','Na 5 goede keren: zeg "zit" vlak voor je beweging.','Daarna alleen nog het woord, het snoepje komt achteraf.']},
+ {id:'af',t:'Af (liggen)',s:['Vanuit zit: snoepje van haar neus recht naar de grond, tussen haar poten.','Dan langzaam naar je toe trekken over de grond.','Ligt ze? "Ja!" en snoepje op de grond.','Woord "af" toevoegen als het vlot gaat.']},
+ {id:'blijf',t:'Blijf',s:['Laat haar zitten. Zeg "blijf", tel 1 seconde, beloon.','Bouw de 3 D\'s één per keer op: Duur, Afstand, Afleiding.','Eerst 5 seconden, dan 1 stap weg, dan 2 stappen.','Altijd terug naar haar gaan om te belonen, en afsluiten met "vrij!".','Gaat het mis? Maak het makkelijker, niet boos worden.']},
+ {id:'hier',t:'Hier! (terugroepen)',s:['Het belangrijkste commando. Beloon altijd met iets supers.','Begin binnen op 2 meter: "Hier!", achteruit lopen, feest als ze komt.','Gebruik "hier" nooit voor iets wat ze niet leuk vindt (bad, naar huis).','Buiten eerst aan een lange lijn van 10 meter.','Roep niet als je weet dat ze niet komt. Haal haar dan zelf.']},
+ {id:'los',t:'Netjes aan de lijn',s:['Trekt ze? Stop en sta stil als een boom.','Lijn weer los? "Ja!" en verder lopen.','Beloon vaak naast je been, aan de kant waar je haar wilt.','Moeilijk bij een Aussie: oefen eerst in een saaie straat.']},
+ {id:'laat',t:'Laat het',s:['Snoepje in je gesloten vuist. Ze snuffelt en likt: niets doen.','Trekt ze haar neus weg? "Ja!" en een snoepje uit je ándere hand.','Daarna met een snoepje open op de grond (voet erover klaar).','Handig voor rommel op straat, en later ook voor honden.']},
+ {id:'wacht',t:'Wacht (bij deur en eten)',s:['Hand op de deurklink. Springt ze op? Deur blijft dicht.','Zit ze rustig? Deur gaat open, "vrij!".','Zelfde bij het etensbakje: pas neerzetten als ze rustig zit.','Leert haar zelfbeheersing, de basis voor minder reactiviteit.']},
+ {id:'plaats',t:'Plaats (naar je mat)',s:['Gooi een snoepje op haar mat. Stapt ze erop? "Ja!"','Zeg "plaats" net voor je gooit. Later wijzen zonder gooien.','Beloon liggen op de mat, en rustig blijven liggen.','Gebruik dit bij bezoek en tijdens het eten.']}
+];
+function renderCmd(){
+  let sum=0;
+  $('#cmds').innerHTML=CMD.map(c=>{const l=state.cmd[c.id]||0;sum+=l;
+    return `<div class="card"><h3>${esc(c.t)}</h3><details class="lesson"><summary style="font-size:15px;color:var(--cu)">Stap voor stap</summary><ol>${c.s.map(x=>'<li>'+esc(x)+'</li>').join('')}</ol></details>
+    <div class="lvl">${LV.map((n,i)=>`<button type="button" data-c="${c.id}" data-l="${i+1}" class="${l>i?'on':''}" aria-pressed="${l>i}">${n}</button>`).join('')}</div></div>`}).join('');
+  const max=CMD.length*4;$('#cmdTot').textContent=sum+' van '+max+' niveaus';$('#cmdProg').style.width=Math.round(sum/max*100)+'%';
+}
+$('#cmds').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const l=+b.dataset.l,id=b.dataset.c;
+  state.cmd[id]=(state.cmd[id]||0)===l?l-1:l;saveProf();renderCmd();if(state.cmd[id]===l)toast(l===4?'Tophond! 🏆':'Niveau gehaald!')});
 
 /* ---------- drempel ---------- */
 function renderThr(){
@@ -271,13 +330,16 @@ const LES=[
  ['Belonen: wanneer en wat','<p>Beloon binnen 1 seconde. Een "ja!" geeft het juiste moment aan, dan volgt het snoepje.</p><p>Gebruik iets supers bij honden (kaas, kip, worst). Brokjes zijn te saai als er een hond is. Beloon <b>rust</b> veel vaker dan je denkt.</p>'],
  ['Waarom geen straf','<p>Rukken aan de lijn of boos roepen maakt een hond niet rustiger. Het voegt spanning toe: "andere hond = baasje boos". Het blaffen kan dan stoppen, maar de spanning blijft en komt later harder terug.</p>'],
  ['Rust is ook training','<p>Een herder zonder uit-knop is vaak oververmoeid, niet te weinig beweegd. Meer rennen maakt een fittere, maar niet rustigere hond.</p><ul><li>16–18 uur rust per dag.</li><li>Vaste rustmomenten in een bench of op een plek.</li><li>Minder balgooien, meer snuffelen.</li></ul>'],
+ ['Eten: wat en hoeveel?','<p>Kies een <b>puppy- of junior-voer</b> van goede kwaliteit tot ze ongeveer 12–15 maanden is. Daarna geleidelijk (over 7–10 dagen) naar volwassenvoer.</p><ul><li>2 maaltijden per dag, op vaste tijden.</li><li>Hoeveelheid: zie de verpakking voor haar gewicht. Trek de trainingssnoepjes eraf.</li><li>Goed gewicht: je voelt haar ribben makkelijk, en van boven zie je een taille.</li><li>Niet wild spelen tot 1 uur na het eten.</li></ul>'],
+ ['Eten als training','<p>Een Aussie wil werken voor haar eten. Laat de etensbak vaker staan en geef haar maaltijd:</p><ul><li>in een snuffelmat of verspreid in het gras,</li><li>in een (bevroren) Kong of likmat,</li><li>als beloning tijdens de oefeningen.</li></ul><p>Dat maakt haar moe in haar hoofd, en een rustig hoofd reageert minder.</p>'],
+ ['Drinken en verboden eten','<p>Altijd vers water, ongeveer 50–60 ml per kilo per dag. Neem op wandeling water mee.</p><p><b>Giftig voor honden:</b> chocolade, druiven en rozijnen, ui en look, xylitol (in kauwgom en suikervrije snoep), macadamianoten, alcohol, gekookte botten. Heeft ze iets daarvan gegeten? Bel meteen de dierenarts.</p>'],
  ['Hoe lang duurt het?','<p>De eerste verbetering zie je vaak na 2–4 weken. Echte verandering duurt meestal 3–6 maanden. Slechte dagen horen erbij, ook na goede weken. Kijk naar de grafiek, niet naar één wandeling.</p><p>Is ze plots agressief, of gromt ze bij aanraken? Laat dan eerst een dierenarts naar pijn kijken.</p>']
 ];
 $('#lessons').innerHTML=LES.map(l=>`<details class="card lesson"><summary>${l[0]}</summary>${l[1]}</details>`).join('');
 
 /* ---------- AI-coach ---------- */
 let sample=null;const hist=[];
-const CHIPS=['Ze gromt nu om aandacht, wat doe ik?','Hoe kan ik haar beter leren slapen?','Wat als iemand zijn hond naar ons laat komen?','Welke snoepjes werken het best?','Maak een plan voor deze week'];
+const CHIPS=['Ze gromt nu om aandacht, wat doe ik?','Hoeveel moet ze eten?','Ze komt niet als ik roep','Hoe leer ik haar netjes aan de lijn?','Hoe kan ik haar beter leren slapen?','Wat als iemand zijn hond naar ons laat komen?','Welke snoepjes werken het best?','Maak een plan voor deze week'];
 $('#chips').innerHTML=CHIPS.map(c=>`<button type="button">${esc(c)}</button>`).join('');
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)askQ(b.textContent)});
 function addMsg(cls,text){const m=document.createElement('div');m.className='msg '+cls;m.textContent=text;$('#chat').appendChild(m);m.scrollIntoView({block:'end',behavior:'smooth'});return m}
@@ -288,7 +350,7 @@ function context(){
   return `Je bent een warme, geduldige hondentrainer-coach die in eenvoudig Nederlands (Vlaams) praat met een beginnende eigenaar zonder budget voor een trainer. Gebruik alleen beloningsgerichte, wetenschappelijk onderbouwde methodes (geen straf, geen prikband, geen dominantie-theorie). Geef korte, concrete stappen die ze nu kan doen. Hou het kort (max ~150 woorden tenzij om een plan gevraagd), gebruik genummerde stappen. Verwijs naar de dierenarts bij signalen van pijn, plotse agressie of bijten.
 
 Over de hond: ${DOG}, vrouwtje, miniature Australian Shepherd, 11 maanden (puberteit). Gefrustreerde begroeter: wil naar andere honden, trekt naar voren, staart omhoog, blaft. Na een hond gezien te hebben is ze opgefokt en eist ze aandacht van iedereen. Bij bezoek wil ze veel aandacht. Gromt als de eigenaar haar geen aandacht geeft of met iets anders bezig is. Slaapt weinig, altijd actief, blaft als ze alleen is. Auto's en fietsen gaan goed. Mensen meestal ok.
-Trainingsweek: ${weekNo()}. Slaap vandaag: ${s==null?'onbekend':s+' uur'}.
+Help ook met voeding, drinken en gehoorzaamheid. Trainingsweek: ${weekNo()}. Gewicht: ${state.weight?state.weight+' kg':'onbekend'}. Commando-niveaus (0-4: binnen, tuin, wandeling, afleiding): ${CMD.map(c=>c.t+' '+(state.cmd[c.id]||0)).join(', ')}. Maaltijden vandaag: ${((state.days[today()]||{}).meals||[]).join(', ')||'nog niets'}. Slaap vandaag: ${s==null?'onbekend':s+' uur'}.
 Laatste hondmomenten (afstand, reactie 1=rustig 5=uitvallen):
 ${L}`;
 }
@@ -307,8 +369,8 @@ $('#askForm').addEventListener('submit',e=>{e.preventDefault();askQ($('#ask').va
 $('#ask').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askQ($('#ask').value)}});
 
 /* ---------- navigatie ---------- */
-const I={vandaag:'<path d="M4 7h16M4 12h16M4 17h10"/>',sos:'<path d="M12 4v9M12 18v1"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',leer:'<path d="M3 6l9-3 9 3-9 3zM7 8v6c3 2 7 2 10 0V8"/>',coach:'<path d="M4 5h16v11H9l-5 4z"/>'};
-const TABS=[['vandaag','Vandaag'],['log','Dagboek'],['sos','SOS'],['leer','Leren'],['coach','Coach']];
+const I={vandaag:'<path d="M4 7h16M4 12h16M4 17h10"/>',sos:'<path d="M12 4v9M12 18v1"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>',leer:'<path d="M3 6l9-3 9 3-9 3zM7 8v6c3 2 7 2 10 0V8"/>',coach:'<path d="M4 5h16v11H9l-5 4z"/>',cmd:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'};
+const TABS=[['vandaag','Vandaag'],['log','Dagboek'],['sos','SOS'],['cmd','Commando'],['leer','Leren'],['coach','Coach']];
 $('#nav').innerHTML=TABS.map(([k,n])=>`<button class="tab${k==='sos'?' sos':''}" data-k="${k}"><svg viewBox="0 0 24 24">${I[k]}</svg>${n}</button>`).join('');
 function go(k){if(!TABS.some(t=>t[0]===k))k='vandaag';
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+k));
@@ -317,7 +379,7 @@ function go(k){if(!TABS.some(t=>t[0]===k))k='vandaag';
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.k)});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
-function renderAll(){renderTasks();renderSleep();renderThr();renderLog()}
+function renderAll(){renderCmd();renderFood();renderTasks();renderSleep();renderThr();renderLog()}
 $('#hTitle').textContent=DOG+' Coach';
 renderAll();go(location.hash.slice(1));
 initDb();
